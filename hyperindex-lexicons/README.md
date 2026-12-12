@@ -64,7 +64,8 @@ must cover any new namespaces.
 
 ## Requirements
 
-- `build.sh`: `dig`, `curl`, `jq`, `zip`
+- `build.sh`: bash 4 or newer, `dig`, `curl`, `jq`, `zip`. macOS ships bash 3.2, so
+  install one (`brew install bash`) and run `/opt/homebrew/bin/bash ./build.sh`.
 - `check.sh`: `go`, a local hyperindex git checkout
 - `upload.sh`: `curl`, `jq`
 

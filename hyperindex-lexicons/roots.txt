@@ -16,6 +16,8 @@ app.gainforest.organization.defaultSite
 app.gainforest.organization.member
 app.gainforest.link.evm
 app.gainforest.funding.config
+app.gainforest.evaluator.evaluation
+app.gainforest.evaluator.service
 
 org.hypercerts.claim.activity
 org.hypercerts.collection
