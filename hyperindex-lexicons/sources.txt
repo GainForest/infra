@@ -31,6 +31,9 @@ app.gainforest.dwc.defs published
 app.gainforest.dwc.event published
 app.gainforest.dwc.measurement published
 app.gainforest.dwc.occurrence published
+app.gainforest.evaluator.defs published
+app.gainforest.evaluator.evaluation published
+app.gainforest.evaluator.service published
 app.gainforest.feed.like published
 app.gainforest.feed.post published
 app.gainforest.feed.repost published
