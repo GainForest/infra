@@ -1,0 +1,122 @@
+{
+  "id": "app.gainforest.funding.call",
+  "defs": {
+    "main": {
+      "key": "any",
+      "type": "record",
+      "record": {
+        "type": "object",
+        "required": [
+          "program",
+          "label",
+          "url",
+          "status",
+          "checkedAt",
+          "createdAt"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "The funder's page for this call."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 6000,
+            "description": "A condition the funder puts on the call, in the author's words.",
+            "maxGraphemes": 600
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "The call's name, as the funder writes it.",
+            "maxGraphemes": 400
+          },
+          "source": {
+            "ref": "app.gainforest.funding.defs#source",
+            "type": "ref",
+            "description": "Credit, when the record was made from someone else's open data."
+          },
+          "status": {
+            "type": "string",
+            "maxLength": 320,
+            "description": "Whether it takes applications, as of checkedAt.",
+            "knownValues": [
+              "upcoming",
+              "open",
+              "closed",
+              "suspended",
+              "unknown"
+            ],
+            "maxGraphemes": 32
+          },
+          "opensAt": {
+            "type": "string",
+            "format": "datetime",
+            "description": "The day the call opens, only when the funder states it with its year. A calendar day, written as a datetime at midnight UTC because the protocol has no date type. Only the date part counts."
+          },
+          "program": {
+            "type": "string",
+            "format": "at-uri",
+            "description": "The programme this round belongs to."
+          },
+          "closesAt": {
+            "type": "string",
+            "format": "datetime",
+            "description": "For sorting and filtering only, worked out from deadline: the stated moment when the funder gives a time and a zone, otherwise the last second of the stated day in UTC. Absent when there is no deadline."
+          },
+          "deadline": {
+            "ref": "app.gainforest.funding.defs#deadline",
+            "type": "ref",
+            "description": "The deadline as stated. Show this to people."
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "ref": "app.gainforest.funding.defs#evidence",
+              "type": "ref",
+              "description": "One fact's evidence."
+            },
+            "maxLength": 50,
+            "description": "Where status, opens, deadline, recurring and countries were read."
+          },
+          "expected": {
+            "type": "string",
+            "maxLength": 3000,
+            "description": "When the funder expects an upcoming call to open, in its own words.",
+            "maxGraphemes": 300
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "datetime",
+            "description": "The day the status was last read. A calendar day, written as a datetime at midnight UTC because the protocol has no date type. Only the date part counts."
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 2,
+              "minLength": 2,
+              "description": "ISO 3166-1 alpha-2 country code."
+            },
+            "maxLength": 250,
+            "description": "The countries this call takes projects from, when narrower than the programme's. Absent means all of the programme's."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "datetime",
+            "description": "When this record was first written."
+          },
+          "recurring": {
+            "type": "string",
+            "maxLength": 6000,
+            "description": "Dates the funder gives without a year, in the author's words. Never turned into a date.",
+            "maxGraphemes": 600
+          }
+        }
+      },
+      "description": "One round of applications to a programme. A round is never reused for the next one, so past rounds stay as a record of when a programme opened and closed. The status is as of checkedAt: a reader treats a call as closed once closesAt has passed."
+    }
+  },
+  "lexicon": 1
+}
