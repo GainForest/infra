@@ -37,7 +37,10 @@ app.gainforest.evaluator.service published
 app.gainforest.feed.like published
 app.gainforest.feed.post published
 app.gainforest.feed.repost published
+app.gainforest.funding.call published
 app.gainforest.funding.config published
+app.gainforest.funding.defs published
+app.gainforest.funding.program published
 app.gainforest.link.evm published
 app.gainforest.organization.defaultSite published
 app.gainforest.organization.layer published

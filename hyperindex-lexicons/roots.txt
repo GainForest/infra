@@ -16,6 +16,8 @@ app.gainforest.organization.defaultSite
 app.gainforest.organization.member
 app.gainforest.link.evm
 app.gainforest.funding.config
+app.gainforest.funding.program
+app.gainforest.funding.call
 app.gainforest.evaluator.evaluation
 app.gainforest.evaluator.service
 
