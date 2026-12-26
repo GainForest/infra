@@ -68,7 +68,7 @@ A name taken off the list leaves every soundclock on the next run (`--now`).
 
 ## Setup
 
-Python 3.12 or later. The models, about 600 MB, are fetched on the first run.
+Python 3.12 or later. The models, about 400 MB, are fetched on the first run.
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
@@ -93,6 +93,29 @@ Stop it: `launchctl bootout gui/$(id -u)/app.gainforest.soundclocks`. What is up
 
 To take one community down, in gainforest-app: `scripts/soundclocks.ts leave-out <did>`.
 It takes effect at once in the tables, and this job publishes nothing of it until `let-in`.
+
+## Where it runs, and how long
+
+Meant for **bumi-1**. bumi-0 answers the index for every app, and this takes most
+of a Mac mini's cores while it listens. GitHub Actions is off, and Vercel's
+functions are too short and have no place for the model.
+
+Measured on a Mac mini M4 (10 cores, 16 GB) with 5 workers, on one-minute
+recordings, original files fetched over the internet:
+
+| | Recordings | Hours |
+| --- | --- | --- |
+| A machine with nothing else to do | 11,000 in an hour | |
+| The same machine while others used it | 8,500 in an hour | |
+| The middle round of 15 to 25 | 9,842 | 1 to 1.2 |
+| The largest round so far | 23,799 | 2.2 to 2.8 |
+| The first run, everything there is on 24 December 2026 | 126,943 | 12 to 15, in as many pieces as it takes |
+
+Listing the index comes on top: a few minutes, and over an hour when the index is busy.
+
+It takes about 4 GB of memory and 1 GB of disk (the models, the Python packages and
+its own notes, about 0.6 KB a recording). No recording is written to the disk.
+It costs nothing but the power: R2 charges nothing for what is fetched.
 
 ## Log
 

@@ -65,16 +65,18 @@ def page_of(question: dict, tries: int = 6) -> dict:
 
 def every(kind: str, fields: str) -> list[dict]:
     """Every record of a kind. Fails when the index gives fewer than it says it has, so nothing is taken for deleted."""
+    # Asked once: counting them all takes the index longer than a page does.
+    total = page_of({"query": "{x:%s(first:1){totalCount}}" % kind})["totalCount"]
+    query = "query($after:String){x:%s(first:1000,after:$after){pageInfo{hasNextPage endCursor} edges{node{%s}}}}" % (kind, fields)
     found: dict[str, dict] = {}
     after = None
     while True:
-        query = "query($after:String){x:%s(first:1000,after:$after){totalCount pageInfo{hasNextPage endCursor} edges{node{%s}}}}" % (kind, fields)
         page = page_of({"query": query, "variables": {"after": after}})
         found.update((edge["node"]["uri"], edge["node"]) for edge in page["edges"])
         if not page["pageInfo"]["hasNextPage"]:
             # Records come and go while the pages are read, so a few may be missing.
-            if len(found) < page["totalCount"] * 0.99:
-                raise web.Failed(f"the index gave {len(found)} of {page['totalCount']} {kind}")
+            if len(found) < total * 0.99:
+                raise web.Failed(f"the index gave {len(found)} of {total} {kind}")
             return list(found.values())
         after = page["pageInfo"]["endCursor"]
 

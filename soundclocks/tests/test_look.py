@@ -50,19 +50,24 @@ class Rounds(unittest.TestCase):
 
 
 class Index(unittest.TestCase):
-    def answer(self, total, *uris):
-        return json.dumps({"data": {"x": {"totalCount": total, "pageInfo": {"hasNextPage": False, "endCursor": None}, "edges": [{"node": {"uri": uri}} for uri in uris]}}}).encode()
+    def answers(self, total, *uris):
+        page = {"pageInfo": {"hasNextPage": False, "endCursor": None}, "edges": [{"node": {"uri": uri}} for uri in uris]}
+        return [json.dumps({"data": {"x": one}}).encode() for one in ({"totalCount": total}, page)]
+
+    def every(self, answers):
+        with mock.patch.object(web, "ask", side_effect=answers), mock.patch.object(look, "PAUSE", 0):
+            return look.every("x", "uri")
 
     def test_that_gives_fewer_records_than_it_has_is_not_believed(self):
-        with mock.patch.object(web, "ask", return_value=self.answer(2, "a", "b")):
-            self.assertEqual(len(look.every("x", "uri")), 2)
-        for answer in (self.answer(200, "a", "b"), b'{"errors":[{}]}'):
-            with mock.patch.object(web, "ask", return_value=answer), mock.patch.object(look, "PAUSE", 0), self.assertRaises(web.Failed):
-                look.every("x", "uri")
+        self.assertEqual(len(self.every(self.answers(2, "a", "b"))), 2)
+        with self.assertRaises(web.Failed):
+            self.every(self.answers(200, "a", "b"))
 
-    def test_that_is_busy_is_asked_again(self):
-        with mock.patch.object(web, "ask", side_effect=[web.Failed("HTTP 400"), b'{"data":null,"errors":[{}]}', self.answer(1, "a")]), mock.patch.object(look, "PAUSE", 0):
-            self.assertEqual(len(look.every("x", "uri")), 1)
+    def test_that_is_busy_is_asked_again_a_few_times(self):
+        busy = [web.Failed("HTTP 400"), b'{"data":null,"errors":[{}]}']
+        self.assertEqual(len(self.every(busy + self.answers(1, "a"))), 1)
+        with self.assertRaises(web.Failed):
+            self.every(busy * 3 + self.answers(1, "a"))
 
 
 class Fetching(unittest.TestCase):
