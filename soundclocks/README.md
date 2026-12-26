@@ -105,13 +105,13 @@ recordings, original files fetched over the internet:
 
 | | Recordings | Hours |
 | --- | --- | --- |
-| A machine with nothing else to do | 11,000 in an hour | |
-| The same machine while others used it | 8,500 in an hour | |
-| The middle round of 15 to 25 | 9,842 | 1 to 1.2 |
-| The largest round so far | 23,799 | 2.2 to 2.8 |
-| The first run, everything there is on 24 December 2026 | 126,943 | 12 to 15, in as many pieces as it takes |
+| BirdNET alone, on a machine with little else to do | 11,000 in an hour | |
+| The whole job, while others used the machine too | 7,900 to 8,300 in an hour | |
+| The middle round of 15 to 25 | 9,842 | 0.9 to 1.3 |
+| The largest round so far | 23,799 | 2.2 to 3 |
+| The first run, everything there is on 24 December 2026 | 126,943 | 11.5 to 16, in as many pieces as it takes |
 
-Listing the index comes on top: 25 minutes on 26 December, when the index was busy.
+Listing the index comes on top: 11 and 25 minutes, the two times it was tried on 26 December.
 
 It takes about 4 GB of memory and 1 GB of disk (the models, the Python packages and
 its own notes, about 0.6 KB a recording). No recording is written to the disk.
