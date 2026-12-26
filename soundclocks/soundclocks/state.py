@@ -7,8 +7,9 @@ import sqlite3
 
 #: Changed whenever the numbers change meaning. The app calls its own loudness "pmn-2" (sound.py).
 PIPELINE = "pmn-2 birdnet-3.0 1"
-#: After so many runs that could not fetch a recording, it counts as one that is gone.
-MOST_TRIES = 6
+#: After so many days on which a recording could not be fetched, it counts as one that is gone. Days, not runs: a store that
+#: is down for an afternoon must cost nobody a recording.
+MOST_DAYS = 6
 
 
 @dataclasses.dataclass(frozen=True)
@@ -30,7 +31,7 @@ class State:
             """
             pragma journal_mode = wal;
             create table if not exists settled (content text, pipeline text, loudness text, rate integer, voice integer, heard text, why text, primary key (content, pipeline));
-            create table if not exists tries (content text primary key, n integer not null);
+            create table if not exists misses (content text, pipeline text, day text, primary key (content, pipeline, day));
             create table if not exists published (account text, recorder text, digest text, primary key (account, recorder));
             create table if not exists kept (name text primary key, value text);
             """
@@ -51,11 +52,11 @@ class State:
                 found[content] = Settled(None if row[0] is None else tuple(json.loads(row[0])), row[1], bool(row[2]), heard, row[4])
         return found
 
-    def missed(self, content: str, why: str) -> bool:
-        """One more run that could not fetch a recording. After the last of them it is settled as gone, and this says so."""
+    def missed(self, content: str, why: str, day: str) -> bool:
+        """A day on which a recording could not be fetched. After the last of them it is settled as gone, and this says so."""
         with self.db:
-            self.db.execute("insert into tries values (?, 1) on conflict (content) do update set n = n + 1", (content,))
-        if self.db.execute("select n from tries where content = ?", (content,)).fetchone()[0] < MOST_TRIES:
+            self.db.execute("insert or ignore into misses values (?, ?, ?)", (content, PIPELINE, day))
+        if self.db.execute("select count(*) from misses where content = ? and pipeline = ?", (content, PIPELINE)).fetchone()[0] < MOST_DAYS:
             return False
         self.settle({content: Settled(why=f"could not be fetched: {why}")})
         return True

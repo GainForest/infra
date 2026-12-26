@@ -77,8 +77,8 @@ def every(kind: str, fields: str) -> list[dict]:
         page = page_of({"query": query, "variables": {"after": after}})
         found.update((edge["node"]["uri"], edge["node"]) for edge in page["edges"] if edge["node"])
         if not page["pageInfo"]["hasNextPage"]:
-            # Records come and go while the pages are read, so a few may be missing.
-            if len(found) < total * 0.99:
+            # One deleted while the pages are read stops the run too: the next, an hour later, reads them again.
+            if len(found) < total:
                 raise web.Failed(f"the index gave {len(found)} of {total} {kind}")
             return list(found.values())
         after = page["pageInfo"]["endCursor"]
@@ -115,18 +115,20 @@ def recorders(deployments: list[dict], records: list[dict]) -> list[Recorder]:
 
     An upload under a file name used before took the earlier file's place in the store, while the earlier record still
     names it. So the file at an address is the newest record's, and an older record with another content id is left out.
+    That is told for each account by itself: anyone can write a record that names somebody else's file.
     """
-    newest: dict[str, dict] = {}
+    newest: dict[tuple[str, str], dict] = {}
     for row in records:
-        url = row["accessUri"]
-        if url and (url not in newest or row["createdAt"] > newest[url]["createdAt"]):
-            newest[url] = row
+        at = (parts(row["uri"])[0], row["accessUri"])
+        if at[1] and (at not in newest or row["createdAt"] > newest[at]["createdAt"]):
+            newest[at] = row
     held: dict[str, dict[str, Recording]] = {}
     for row in sorted(records, key=lambda one: (one["createdAt"], one["uri"])):
         url, content, recorder, at = row["accessUri"], content_of(row), row["deploymentRef"], made_at(row)
         if not url or not content or not recorder or at is None:
             continue
-        if content_of(newest[url]) != content or parts(recorder)[0] != parts(row["uri"])[0]:
+        account = parts(row["uri"])[0]
+        if content_of(newest[(account, url)]) != content or parts(recorder)[0] != account:
             continue
         name = (row["name"] or "").strip()[:300] or None
         one = Recording(parts(row["uri"])[1], content, url, name, at.date().isoformat(), at.hour * 60 + at.minute)

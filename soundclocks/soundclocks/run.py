@@ -81,7 +81,7 @@ def work(todo: list[Recording], state: State, ear, threads: int) -> None:
                 found[one.content] = Settled(tuple(loudness), rate, voice, heard)
             state.settle(found)
             for content, why in missed.items():
-                state.missed(content, why)
+                state.missed(content, why, now().date().isoformat())
             say("worked", recordings=len(found), left=left)
 
 
@@ -150,6 +150,8 @@ class Run:
     def __init__(self, state: State, tables: Tables, number: int, ear, zone_of, threads: int = 6):
         self.state, self.tables, self.number, self.ear, self.zone_of, self.threads = state, tables, number, ear, zone_of, threads
         self.held, self.names, self.whole = tables.held(), set(), True
+        #: Recorders with nothing left to draw, once every recording of theirs is settled.
+        self.empty: set[tuple[str, str]] = set()
 
     def one(self, recorder: Recorder, listed_at: str) -> None:
         contents = [one.content for one in recorder.recordings]
@@ -164,6 +166,7 @@ class Run:
             return say("waits", **at, not_fetched=len(contents) - len(settled))
         made = soundclock(recorder, settled, self.number, listed_at, self.ear, self.zone_of)
         if made is None:
+            self.empty.add((recorder.account, recorder.key))
             return say("nothing_to_draw", **at)
         head, rows = made
         self.names |= {name[0] for row in rows for name in row["named"] or []}
@@ -231,7 +234,7 @@ def go(args: argparse.Namespace, state: State) -> int:
         for recorder in mine:
             run.one(recorder, listed_at)
     if args.only is None:
-        take_down(run.held, there, tables)
+        take_down(run.held, [one for one in there if (one.account, one.key) not in run.empty], tables)
     add_photos(run.names, tables, state)
     if run.whole and args.only is None:
         state.put("round", str(number))

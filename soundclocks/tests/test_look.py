@@ -33,6 +33,9 @@ class Recorders(unittest.TestCase):
     def test_leave_out_a_recording_whose_file_a_later_upload_replaced(self):
         self.assertEqual(self.keys(record("old", content="c1"), record("new", content="c2", created="2026-12-21T00:00:00Z")), ["new"])
 
+    def test_keep_a_recording_whose_address_somebody_else_wrote_in_a_record_of_theirs(self):
+        self.assertEqual(self.keys(record("one"), record("theirs", content=None, created="2026-12-22T00:00:00Z", by=OTHER, of=OTHER)), ["one"])
+
     def test_leave_out_a_record_that_cannot_be_used(self):
         self.assertEqual(self.keys(record("a", url=None), record("b", content=None), record("c", at=None), record("d", at="soon"), record("e", by=OTHER)), [])
 
@@ -61,7 +64,7 @@ class Index(unittest.TestCase):
     def test_that_gives_fewer_records_than_it_has_is_not_believed(self):
         self.assertEqual(len(self.every(self.answers(2, "a", "b"))), 2)
         with self.assertRaises(web.Failed):
-            self.every(self.answers(200, "a", "b"))
+            self.every(self.answers(3, "a", "b"))
 
     def test_whose_one_record_lacks_a_field_still_gives_the_page(self):
         count, page = self.answers(2, "a", "b")

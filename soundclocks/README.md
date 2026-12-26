@@ -42,7 +42,7 @@ second one ends at once while the first is going.
 
 A recorder is published only once all of its recordings are settled. Until then
 the last good soundclock stays up. A recording that could not be fetched is tried
-again by the next run, and after six runs it counts as gone.
+again by the next run, and after six days it counts as gone.
 
 The rules are modelled in gainforest-app, `spec/Soundclock.tla`. Changing what is
 worked out means changing `PIPELINE` in `soundclocks/state.py`, after which
@@ -51,7 +51,7 @@ everything is worked out again.
 ## Species that are left out
 
 `soundclocks/may-show.json` lists the names that may be shown: of the 11,725 the
-model knows, the 8,775 the IUCN Red List (July 2026) has as Least Concern under
+model knows, the 8,774 the IUCN Red List (July 2026) has as Least Concern under
 the scientific name, as a synonym and under the English name. Every other name is
 left out: threatened, near threatened, extinct, data deficient, and any the Red
 List does not know. Page and tables say nothing of it. It is a list of what may be

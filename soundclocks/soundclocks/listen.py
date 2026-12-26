@@ -37,7 +37,8 @@ class Ear:
         self.places = birdnet.load("geo", "3.0", "onnx")
         self.near: dict[tuple[float, float], tuple[frozenset[str], frozenset[str]]] = {}
         model = birdnet.load("acoustic", "3.0", "onnx")
-        self.session = model.predict_session(top_k=10, n_workers=workers, n_producers=1, default_confidence_threshold=CUTOFF, custom_confidence_thresholds={HUMAN: VOICE})
+        # Every name over its cut-off: with the ten surest alone, a trace of a voice could be lost behind ten birds.
+        self.session = model.predict_session(top_k=None, n_workers=workers, n_producers=1, default_confidence_threshold=CUTOFF, custom_confidence_thresholds={HUMAN: VOICE})
 
     def __enter__(self):
         self.session.__enter__()

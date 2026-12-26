@@ -49,6 +49,8 @@ def red_list(folder: pathlib.Path):
 
 def judged(label: str, latin, english) -> str:
     scientific, _, name = label.partition("_")
+    if " " not in scientific:
+        return "no species"  # The model also knows a siren, and there is a salamander called that.
     found = latin.get(" ".join(scientific.lower().split()[:2]), set()) | english.get(plain(name), set())
     if not found:
         return "not on the Red List"

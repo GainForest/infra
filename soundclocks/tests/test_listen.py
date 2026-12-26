@@ -1,4 +1,5 @@
 import unittest
+from unittest import mock
 
 from soundclocks import listen
 
@@ -17,12 +18,21 @@ class Gathered(unittest.TestCase):
         self.assertEqual(listen.gathered([(0, 0.0, AT_RISK, 0.99)], 1), listen.gathered([], 1))
 
 
+class Listening(unittest.TestCase):
+    def test_asks_for_every_name_so_that_no_trace_of_a_voice_is_cut_off(self):
+        model = mock.MagicMock()
+        with mock.patch.dict("sys.modules", birdnet=mock.MagicMock(load=lambda kind, *_: model)):
+            listen.Ear(1)
+        asked = model.predict_session.call_args.kwargs
+        self.assertEqual((asked["top_k"], asked["custom_confidence_thresholds"]), (None, {listen.HUMAN: listen.VOICE}))
+
+
 class MayShow(unittest.TestCase):
     def test_shows_what_is_of_least_concern_and_nothing_else(self):
         self.assertTrue(listen.may_show(BIRD))
         at_risk = ["Psittacus erithacus", "Ceratogymna atrata", "Balearica regulorum", "Buceros rhinoceros", "Buceros bicornis", "Pongo abelii", "Hylobates lar",
                    "Ailurus fulgens", "Harpia harpyja", "Pycnonotus zeylanicus", "Penelopides panini", "Bucorvus leadbeateri", "Loxodonta africana"]
-        for latin in [*at_risk, "Homo sapiens", "No such", ""]:
+        for latin in [*at_risk, "Homo sapiens", "Siren", "No such", ""]:
             self.assertFalse(listen.may_show(f"{latin}_Any name"), latin)
 
 

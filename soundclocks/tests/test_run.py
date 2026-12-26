@@ -1,4 +1,5 @@
 import contextlib
+import datetime
 import io
 import unittest
 from unittest import mock
@@ -7,7 +8,7 @@ import numpy as np
 
 from soundclocks import photos, run, web
 from soundclocks.look import Recorder, Recording
-from soundclocks.state import MOST_TRIES, State
+from soundclocks.state import MOST_DAYS, State
 from soundclocks.tables import LeftOut, Refused
 
 DID = "did:plc:madeupforest"
@@ -101,8 +102,11 @@ class Runs(unittest.TestCase):
         self.lost["two"] = web.Failed("HTTP 503")
         self.assertFalse(self.go(recorder("one", "two", "three"), 28).whole)
         self.assertEqual(self.shown(), ["one"])
-        for _ in range(MOST_TRIES - 1):
-            last = self.go(recorder("one", "two", "three"), 28)
+        for _ in range(MOST_DAYS):
+            self.assertFalse(self.go(recorder("one", "two", "three"), 28).whole)
+        for day in range(1, MOST_DAYS):
+            with mock.patch.object(run, "now", return_value=run.now() + datetime.timedelta(days=day)):
+                last = self.go(recorder("one", "two", "three"), 28)
         self.assertTrue(last.whole)
         self.assertEqual(self.shown(), ["one", "three"])
 
@@ -110,6 +114,11 @@ class Runs(unittest.TestCase):
         self.lost["two"] = web.Gone("HTTP 404")
         self.assertTrue(self.go(recorder("one", "two")).whole)
         self.assertEqual(self.shown(), ["one"])
+
+    def test_say_so_when_nothing_is_left_to_draw(self):
+        self.lost["two"] = web.Gone("HTTP 404")
+        self.assertEqual(self.go(recorder("one")).empty, set())
+        self.assertEqual(self.go(recorder("two")).empty, {(DID, "ridge")})
 
     def test_name_nothing_where_nobody_said_where_the_recorder_stands_and_need_no_second_listening_once_somebody_does(self):
         self.go(recorder("one", spot=None))
