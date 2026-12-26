@@ -1,0 +1,119 @@
+"""What there is to work on: the last round that closed, and every recorder with its recordings, from the public index."""
+import dataclasses
+import datetime
+import json
+
+from . import web
+
+INDEX = "https://api-hi.gainforest.app/graphql"
+CALENDAR = "https://www.gainforest.app/api/bioblitz/prizes"
+#: How long after a round's end an upload still counts for it (gainforest-app, src/lib/bioblitz/calendar.ts).
+GRACE = datetime.timedelta(hours=48)
+
+RECORDINGS = "uri name accessUri createdAt deploymentRef metadata{recordedAt} blob{file{ref}}"
+RECORDERS = "uri name decimalLatitude decimalLongitude"
+
+
+@dataclasses.dataclass(frozen=True)
+class Recording:
+    key: str
+    #: What the file is, by the content id of the smaller copy its account keeps: the same in two records of one file.
+    content: str
+    url: str
+    file: str | None
+    day: str
+    minute: int
+
+
+@dataclasses.dataclass(frozen=True)
+class Recorder:
+    account: str
+    key: str
+    title: str
+    spot: tuple[float, float] | None
+    recordings: tuple[Recording, ...]
+
+
+def moment(text: str) -> datetime.datetime:
+    at = datetime.datetime.fromisoformat(text.replace("Z", "+00:00"))
+    return at if at.tzinfo else at.replace(tzinfo=datetime.timezone.utc)
+
+
+def closed_round(calendar: dict, now: datetime.datetime) -> int | None:
+    """The last round whose end and grace have both passed."""
+    return max((one["id"] for one in calendar["rounds"] if moment(one["end"]) + GRACE < now), default=None)
+
+
+def every(kind: str, fields: str) -> list[dict]:
+    """Every record of a kind. Fails when the index gives fewer than it says it has, so nothing is taken for deleted."""
+    found: dict[str, dict] = {}
+    after = None
+    while True:
+        query = "query($after:String){x:%s(first:1000,after:$after){totalCount pageInfo{hasNextPage endCursor} edges{node{%s}}}}" % (kind, fields)
+        answer = json.loads(web.ask(INDEX, {"query": query, "variables": {"after": after}}))
+        if answer.get("errors") or not answer.get("data"):
+            raise web.Failed("the index did not answer the question")
+        page = answer["data"]["x"]
+        found.update((edge["node"]["uri"], edge["node"]) for edge in page["edges"])
+        if not page["pageInfo"]["hasNextPage"]:
+            # Records come and go while the pages are read, so a few may be missing.
+            if len(found) < page["totalCount"] * 0.99:
+                raise web.Failed(f"the index gave {len(found)} of {page['totalCount']} {kind}")
+            return list(found.values())
+        after = page["pageInfo"]["endCursor"]
+
+
+def spot_of(row: dict) -> tuple[float, float] | None:
+    try:
+        spot = (float(row["decimalLatitude"]), float(row["decimalLongitude"]))
+    except (TypeError, ValueError):
+        return None
+    # 0, 0 is what a form writes when nobody said where.
+    return spot if spot != (0, 0) and abs(spot[0]) <= 90 and abs(spot[1]) <= 180 else None
+
+
+def parts(uri: str) -> tuple[str, str]:
+    """The account an address names, and its key."""
+    did, _, rest = uri.removeprefix("at://").partition("/")
+    return did, rest.rpartition("/")[2]
+
+
+def content_of(row: dict) -> str | None:
+    return ((row["blob"] or {}).get("file") or {}).get("ref")
+
+
+def made_at(row: dict) -> datetime.datetime | None:
+    try:
+        return moment(row["metadata"]["recordedAt"]).astimezone(datetime.timezone.utc)
+    except (TypeError, KeyError, ValueError, AttributeError):
+        return None
+
+
+def recorders(deployments: list[dict], records: list[dict]) -> list[Recorder]:
+    """Every recorder with a recording that can be fetched, each file once.
+
+    An upload under a file name used before took the earlier file's place in the store, while the earlier record still
+    names it. So the file at an address is the newest record's, and an older record with another content id is left out.
+    """
+    newest: dict[str, dict] = {}
+    for row in records:
+        url = row["accessUri"]
+        if url and (url not in newest or row["createdAt"] > newest[url]["createdAt"]):
+            newest[url] = row
+    held: dict[str, dict[str, Recording]] = {}
+    for row in sorted(records, key=lambda one: (one["createdAt"], one["uri"])):
+        url, content, recorder, at = row["accessUri"], content_of(row), row["deploymentRef"], made_at(row)
+        if not url or not content or not recorder or at is None:
+            continue
+        if content_of(newest[url]) != content or parts(recorder)[0] != parts(row["uri"])[0]:
+            continue
+        name = (row["name"] or "").strip()[:300] or None
+        one = Recording(parts(row["uri"])[1], content, url, name, at.date().isoformat(), at.hour * 60 + at.minute)
+        held.setdefault(recorder, {}).setdefault(content, one)
+    found = []
+    for row in deployments:
+        account, key = parts(row["uri"])
+        if row["uri"] in held:
+            recordings = sorted(held[row["uri"]].values(), key=lambda one: one.key)
+            found.append(Recorder(account, key, (row["name"] or "").strip()[:256], spot_of(row), tuple(recordings)))
+    return found

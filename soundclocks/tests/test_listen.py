@@ -1,0 +1,30 @@
+import unittest
+
+from soundclocks import listen
+
+BIRD, OTHER, AT_RISK = "Pycnonotus barbatus_Common Bulbul", "Turdus pelios_African Thrush", "Psittacus erithacus_Grey Parrot"
+
+
+class Gathered(unittest.TestCase):
+    def test_has_each_species_once_at_the_second_it_was_surest_of(self):
+        rows = [(0, 0.0, BIRD, 0.6), (0, 3.0, BIRD, 0.91234), (0, 6.0, BIRD, 0.7), (1, 0.0, OTHER, 0.5)]
+        self.assertEqual(listen.gathered(rows, 3), [(False, ((BIRD, 0.912, 3.0),)), (False, ((OTHER, 0.5, 0.0),)), (False, ())])
+
+    def test_tells_that_a_voice_may_be_in_a_recording_and_never_names_it(self):
+        self.assertEqual(listen.gathered([(0, 0.0, listen.HUMAN, 0.02), (1, 0.0, listen.HUMAN, 0.005)], 2), [(True, ()), (False, ())])
+
+    def test_leaves_no_trace_of_a_species_at_risk(self):
+        self.assertEqual(listen.gathered([(0, 0.0, AT_RISK, 0.99)], 1), listen.gathered([], 1))
+
+
+class MayShow(unittest.TestCase):
+    def test_shows_what_is_of_least_concern_and_nothing_else(self):
+        self.assertTrue(listen.may_show(BIRD))
+        at_risk = ["Psittacus erithacus", "Ceratogymna atrata", "Balearica regulorum", "Buceros rhinoceros", "Buceros bicornis", "Pongo abelii", "Hylobates lar",
+                   "Ailurus fulgens", "Harpia harpyja", "Pycnonotus zeylanicus", "Penelopides panini", "Bucorvus leadbeateri", "Loxodonta africana"]
+        for latin in [*at_risk, "Homo sapiens", "No such", ""]:
+            self.assertFalse(listen.may_show(f"{latin}_Any name"), latin)
+
+
+if __name__ == "__main__":
+    unittest.main()
