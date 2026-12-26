@@ -50,19 +50,50 @@ everything is worked out again.
 
 ## Species that are left out
 
-`soundclocks/may-show.json` lists the names that may be shown: of the 11,725 the
-model knows, the 8,774 the IUCN Red List (July 2026) has as Least Concern under
-the scientific name, as a synonym and under the English name. Every other name is
-left out: threatened, near threatened, extinct, data deficient, and any the Red
-List does not know. Page and tables say nothing of it. It is a list of what may be
-shown, so a species nobody thought of stays out by itself, in every country.
+`soundclocks/may-show.json` lists the names that may be shown: 7,891 of the 11,725
+the model knows. Page and tables say nothing of any other. A name has to pass both:
 
-To renew it, about once a year:
+1. **Not at risk.** The IUCN Red List (July 2026) has it as Least Concern under the
+   scientific name, as a synonym and under the English name. That leaves out what is
+   threatened, near threatened, extinct or data deficient, and any name the Red List
+   does not know.
+2. **Not sought by trappers.** The page says where the recorder stands, and a common
+   bird can be worth a lot in a cage. So these are left out too, 883 names:
+
+| Left out | From |
+| --- | --- |
+| Every parrot and cockatoo | the order Psittaciformes in the Red List |
+| Animals in CITES Appendix I | [Species+](https://www.speciesplus.net), 26 December 2026 |
+| Songbirds in CITES Appendix II | the same |
+| 548 songbirds traded in numbers that may harm them | [A Global Assessment of Songbirds in Trade, Part 2](https://cites.org/eng/node/138343), BirdLife International for the CITES Secretariat (2023), table S1 |
+| Songbirds harmed by trade or traded in high numbers; in Southeast Asia and Brazil also in moderate numbers, or seized, if mostly caught in the wild | Songbirds in Trade Database, in [Juergens et al. (2021)](https://doi.org/10.1016/j.dib.2021.107093) (CC BY 4.0) |
+| Songbirds of Asia most threatened by trade, both tiers | [IUCN SSC Asian Songbird Trade Specialist Group](https://www.asiansongbirdtradesg.com/taxon-list), read 26 December 2026 |
+| The 45 songbirds most seized in the Atlantic Forest of Brazil | [Ferrari et al. (2023)](https://doi.org/10.3389/ffgc.2023.930668), table 1 (CC BY 4.0) |
+
+The lists are in `lists/`. One name in common is enough, since species get new names.
+Of a species with one subspecies or population on a list, the whole species stays out.
+
+**Still shown:** the rest of CITES Appendix II, such as owls, birds of prey and
+hummingbirds, and songbirds that are sold in low numbers only.
+
+It is a list of what may be shown, so a species nobody thought of stays out by
+itself, in every country. To renew it, about once a year:
 
 ```sh
 curl -LO https://hosted-datasets.gbif.org/datasets/iucn/iucn-latest.zip && unzip iucn-latest.zip -d iucn
+mkdir -p trade && pip install openpyxl
+curl -L -o trade/appendix-1.csv 'https://www.speciesplus.net/species/exports/download?data_type=Listings&filters%5Bdesignation%5D=cites&filters%5Bappendices%5D%5B%5D=I'
+curl -L -o trade/appendix-2.csv 'https://www.speciesplus.net/species/exports/download?data_type=Listings&filters%5Bdesignation%5D=cites&filters%5Bappendices%5D%5B%5D=II'
+curl -L -A Mozilla/5.0 -o trade/songbirds.xlsx https://ars.els-cdn.com/content/image/1-s2.0-S2352340921003772-mmc1.xlsx
+curl -L -A Mozilla/5.0 -o trade/synonyms.xlsx https://ars.els-cdn.com/content/image/1-s2.0-S2352340921003772-mmc3.xlsx
+# cites.org refuses curl, so this is the Internet Archive's copy of the file.
+curl -L -o trade/long-list.xlsx 'https://web.archive.org/web/20251224182223id_/https://cites.org/sites/default/files/common/docs/meeting_info/songbirds/Supplementary%20material%20S1%20Table%20of%20priority%20songbirds.xlsx'
+python soundclocks/lists.py trade                # writes four of the lists
 python soundclocks/may_show.py iucn labels.txt   # labels.txt: the model's species list, one a line
 ```
+
+`songbirds-asia-2025.txt` and `songbirds-brazil-2023.txt` are typed over from the
+pages above: look there for changes. Change the dates in `lists.py` too.
 
 A name taken off the list leaves every soundclock on the next run (`--now`).
 

@@ -1,0 +1,50 @@
+# Both tiers of the Priority Taxon List of the IUCN SSC Asian Songbird Trade Specialist Group, typed over from
+# asiansongbirdtradesg.com/taxon-list on 26 December 2026. A subspecies on it counts as its whole species.
+Acridotheres melanopterus	Black-winged Myna
+Alophoixus bres	Brown-cheeked Bulbul
+Alophoixus tephrogenys	Grey-cheeked Bulbul
+Chloropsis cochinchinensis	Javan Leafbird
+Chloropsis media	Sumatran Leafbird
+Chloropsis sonnerati	Greater Green Leafbird
+Chloropsis venusta	Blue-masked Leafbird
+Cissa hypoleuca	Indochinese Green Magpie
+Cissa thalassina	Javan Green Magpie
+Copsychus malabaricus	White-rumped Shama	Copsychus barbouri; Copsychus nigricauda; Copsychus omissa; Kittacincla malabarica
+Copsychus saularis	Oriental Magpie-robin
+Copsychus stricklandii	White-crowned Shama	Kittacincla stricklandii
+Cyornis banyumas	Javan Jungle Flycatcher
+Garrulax annamensis	Orange-breasted Laughingthrush
+Garrulax bicolor	Sumatran Laughingthrush
+Garrulax milleti	Black-hooded Laughingthrush
+Garrulax palliatus	Sunda Laughingthrush
+Garrulax rufifrons	Rufous-fronted Laughingthrush
+Geokichla citrina	Orange-headed Thrush
+Geokichla interpres	Chestnut-capped Thrush
+Gracula religiosa	Common Hill Myna	Gracula batuensis; Gracula enganensis; Gracula miotera; Gracula robusta
+Gracula venerata	Tenggara Hill Myna
+Gracupica jalla	Javan Pied Starling	Gracupica contra
+Heleia javanica	Javan Heleia	Lophozosterops javanicus
+Ianthocincla konkakinhensis	Chestnut-eared Laughingthrush	Garrulax konkakinhensis
+Lanius cristatus	Brown Shrike
+Leiothrix argentauris	Silver-eared Mesia	Leiothrix laurinae; Leiothrix rookmakeri; Mesia argentauris
+Leptocoma brasiliana	Van Hasselt's Sunbird
+Leucopsar rothschildi	Bali Myna
+Mirafra javanica	Horsfield's Bushlark
+Pachycephala nudigula	Bare-throated Whistler
+Platylophus galericulatus	Crested Jay
+Pomatorhinus montanus	Javan Scimitar-babbler
+Prinia familiaris	Bar-winged Prinia
+Pterorhinus chinensis	Black-throated Laughingthrush	Garrulax chinensis; Ianthocincla chinensis
+Pterorhinus courtoisi	Blue-crowned Laughingthrush	Garrulax courtoisi
+Pycnonotus bimaculatus	Orange-spotted Bulbul
+Pycnonotus dispar	Ruby-throated Bulbul
+Pycnonotus snouckaerti	Aceh Bulbul
+Pycnonotus zeylanicus	Straw-headed Bulbul
+Rhipidura euryura	White-bellied Fantail
+Stachyris thoracica	White-bibbed Babbler
+Trochalopteron ngoclinhense	Golden-winged Laughingthrush
+Trochalopteron yersini	Collared Laughingthrush
+Zosterops chloris	Lemon-bellied White-eye
+Zosterops flavus	Javan White-eye
+Zosterops melanurus	Sangkar White-eye
+Zosterops paruhbesar	Wangi-wangi White-eye

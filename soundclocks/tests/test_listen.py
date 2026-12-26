@@ -1,7 +1,7 @@
 import unittest
 from unittest import mock
 
-from soundclocks import listen
+from soundclocks import listen, may_show
 
 BIRD, OTHER, AT_RISK = "Pycnonotus barbatus_Common Bulbul", "Turdus pelios_African Thrush", "Psittacus erithacus_Grey Parrot"
 
@@ -27,7 +27,30 @@ class Listening(unittest.TestCase):
         self.assertEqual((asked["top_k"], asked["custom_confidence_thresholds"]), (None, {listen.HUMAN: listen.VOICE}))
 
 
+#: Least Concern, all of them, and wanted by trappers.
+SOUGHT = {
+    "Copsychus malabaricus": "White-rumped Shama", "Gracula religiosa": "Common Hill Myna", "Copsychus saularis": "Oriental Magpie-Robin", "Ara macao": "Scarlet Macaw",
+    "Ara ararauna": "Blue-and-yellow Macaw", "Ara chloropterus": "Red-and-green Macaw", "Amazona farinosa": "Mealy Amazon", "Loriculus galgulus": "Blue-crowned Hanging Parrot",
+    "Sporophila angolensis": "Chestnut-bellied Seed Finch",
+}
+
+
 class MayShow(unittest.TestCase):
+    def test_leaves_no_trace_of_a_common_species_that_trappers_want(self):
+        for latin, name in SOUGHT.items():
+            self.assertFalse(listen.may_show(f"{latin}_{name}"), name)
+            self.assertEqual(listen.gathered([(0, 0.0, f"{latin}_{name}", 0.99), (0, 3.0, BIRD, 0.9)], 1), listen.gathered([(0, 3.0, BIRD, 0.9)], 1), name)
+
+    def test_shows_the_owls_eagles_and_bulbuls_that_nobody_is_after(self):
+        for label in ("Strix woodfordii_African Wood Owl", "Icthyophaga vocifer_African Fish Eagle", BIRD):
+            self.assertTrue(listen.may_show(label), label)
+
+    def test_shows_no_name_that_is_on_a_list_of_what_is_sought(self):
+        on_a_list = {may_show.binomial(name) for path in may_show.LISTS.glob("*.txt") for line in path.read_text(encoding="utf-8").splitlines() if not line.startswith("#")
+                     for name in [line.split("\t")[0], *"".join(line.split("\t")[2:]).split("; ")]}
+        self.assertGreater(len(on_a_list), 1500)
+        self.assertEqual({name for name in listen.SHOWN if may_show.binomial(name) in on_a_list}, set())
+
     def test_shows_what_is_of_least_concern_and_nothing_else(self):
         self.assertTrue(listen.may_show(BIRD))
         at_risk = ["Psittacus erithacus", "Ceratogymna atrata", "Balearica regulorum", "Buceros rhinoceros", "Buceros bicornis", "Pongo abelii", "Hylobates lar",
