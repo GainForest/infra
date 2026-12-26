@@ -63,8 +63,14 @@ class Index(unittest.TestCase):
         with self.assertRaises(web.Failed):
             self.every(self.answers(200, "a", "b"))
 
+    def test_whose_one_record_lacks_a_field_still_gives_the_page(self):
+        count, page = self.answers(2, "a", "b")
+        said = {**json.loads(page), "errors": [{"message": "Cannot return null for non-nullable field", "path": ["x", "edges", 1, "node", "blob", "file"]}]}
+        self.assertEqual(len(self.every([count, json.dumps(said).encode()])), 2)
+        self.assertEqual(look.recorders([recorder()], [record("one", content=None)]), [])
+
     def test_that_is_busy_is_asked_again_a_few_times(self):
-        busy = [web.Failed("HTTP 400"), b'{"data":null,"errors":[{}]}']
+        busy = [web.Failed("HTTP 400"), b'{"data":null,"errors":[{"message":"context deadline exceeded"}]}']
         self.assertEqual(len(self.every(busy + self.answers(1, "a"))), 1)
         with self.assertRaises(web.Failed):
             self.every(busy * 3 + self.answers(1, "a"))

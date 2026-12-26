@@ -48,18 +48,21 @@ def closed_round(calendar: dict, now: datetime.datetime) -> int | None:
 
 
 def page_of(question: dict, tries: int = 6) -> dict:
-    """One page of the index. When it is busy it gives up after a minute and says so with HTTP 400, so that is asked again too."""
+    """One page of the index. It answers with HTTP 400 both when it is busy and gives up, which is asked again, and when one
+    record of the page lacks a field it should have, which comes with the page: that record then has nothing there."""
     why = ""
     for turn in range(tries):
         time.sleep(PAUSE * turn)
         try:
-            answer = json.loads(web.ask(INDEX, question))
-        except web.Failed as error:
+            answer = json.loads(web.ask(INDEX, question, take=(400,)))
+        except (web.Failed, ValueError) as error:
             why = str(error)
             continue
-        if answer.get("data") and not answer.get("errors"):
-            return answer["data"]["x"]
-        why = "no answer to the question"
+        errors = answer.get("errors") or []
+        page = (answer.get("data") or {}).get("x")
+        if page and all((error.get("path") or [])[:2] == ["x", "edges"] for error in errors):
+            return page
+        why = errors[0].get("message", "") if errors else "no answer to the question"
     raise web.Failed(f"the index: {why}")
 
 
@@ -72,7 +75,7 @@ def every(kind: str, fields: str) -> list[dict]:
     after = None
     while True:
         page = page_of({"query": query, "variables": {"after": after}})
-        found.update((edge["node"]["uri"], edge["node"]) for edge in page["edges"])
+        found.update((edge["node"]["uri"], edge["node"]) for edge in page["edges"] if edge["node"])
         if not page["pageInfo"]["hasNextPage"]:
             # Records come and go while the pages are read, so a few may be missing.
             if len(found) < total * 0.99:

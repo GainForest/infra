@@ -111,7 +111,7 @@ recordings, original files fetched over the internet:
 | The largest round so far | 23,799 | 2.2 to 2.8 |
 | The first run, everything there is on 24 December 2026 | 126,943 | 12 to 15, in as many pieces as it takes |
 
-Listing the index comes on top: a few minutes, and over an hour when the index is busy.
+Listing the index comes on top: 25 minutes on 26 December, when the index was busy.
 
 It takes about 4 GB of memory and 1 GB of disk (the models, the Python packages and
 its own notes, about 0.6 KB a recording). No recording is written to the disk.

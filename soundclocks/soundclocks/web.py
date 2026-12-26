@@ -20,7 +20,8 @@ class Failed(Exception):
     """No answer this time."""
 
 
-def ask(url: str, body: object = None, headers: dict | None = None, method: str | None = None, tries: int = 5, wait: float = 3) -> bytes:
+def ask(url: str, body: object = None, headers: dict | None = None, method: str | None = None, tries: int = 5, wait: float = 3, take: tuple[int, ...] = ()) -> bytes:
+    """The answer to one request. `take` names refusals whose words are an answer too."""
     data = None if body is None else json.dumps(body).encode()
     sent = {"user-agent": AGENT, **({"content-type": "application/json"} if data else {}), **(headers or {})}
     last = "no answer"
@@ -32,6 +33,8 @@ def ask(url: str, body: object = None, headers: dict | None = None, method: str 
                     raise Gone("too large")
                 return got
         except urllib.error.HTTPError as error:
+            if error.code in take:
+                return error.read()
             if error.code in (404, 410):
                 raise Gone(f"HTTP {error.code}") from None
             last = f"HTTP {error.code}"
