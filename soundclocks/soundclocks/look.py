@@ -2,6 +2,7 @@
 import dataclasses
 import datetime
 import json
+import time
 
 from . import web
 
@@ -9,6 +10,8 @@ INDEX = "https://api-hi.gainforest.app/graphql"
 CALENDAR = "https://www.gainforest.app/api/bioblitz/prizes"
 #: How long after a round's end an upload still counts for it (gainforest-app, src/lib/bioblitz/calendar.ts).
 GRACE = datetime.timedelta(hours=48)
+#: How much longer to wait before each new try of a page, in seconds.
+PAUSE = 10
 
 RECORDINGS = "uri name accessUri createdAt deploymentRef metadata{recordedAt} blob{file{ref}}"
 RECORDERS = "uri name decimalLatitude decimalLongitude"
@@ -44,16 +47,29 @@ def closed_round(calendar: dict, now: datetime.datetime) -> int | None:
     return max((one["id"] for one in calendar["rounds"] if moment(one["end"]) + GRACE < now), default=None)
 
 
+def page_of(question: dict, tries: int = 6) -> dict:
+    """One page of the index. When it is busy it gives up after a minute and says so with HTTP 400, so that is asked again too."""
+    why = ""
+    for turn in range(tries):
+        time.sleep(PAUSE * turn)
+        try:
+            answer = json.loads(web.ask(INDEX, question))
+        except web.Failed as error:
+            why = str(error)
+            continue
+        if answer.get("data") and not answer.get("errors"):
+            return answer["data"]["x"]
+        why = "no answer to the question"
+    raise web.Failed(f"the index: {why}")
+
+
 def every(kind: str, fields: str) -> list[dict]:
     """Every record of a kind. Fails when the index gives fewer than it says it has, so nothing is taken for deleted."""
     found: dict[str, dict] = {}
     after = None
     while True:
         query = "query($after:String){x:%s(first:1000,after:$after){totalCount pageInfo{hasNextPage endCursor} edges{node{%s}}}}" % (kind, fields)
-        answer = json.loads(web.ask(INDEX, {"query": query, "variables": {"after": after}}))
-        if answer.get("errors") or not answer.get("data"):
-            raise web.Failed("the index did not answer the question")
-        page = answer["data"]["x"]
+        page = page_of({"query": query, "variables": {"after": after}})
         found.update((edge["node"]["uri"], edge["node"]) for edge in page["edges"])
         if not page["pageInfo"]["hasNextPage"]:
             # Records come and go while the pages are read, so a few may be missing.

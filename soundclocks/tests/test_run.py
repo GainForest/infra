@@ -92,7 +92,8 @@ class Runs(unittest.TestCase):
             self.go(recorder("a", "b", "c", "d", "e"))
         self.assertEqual(self.tables.up, {})
         self.go(recorder("a", "b", "c", "d", "e"))
-        self.assertEqual(sorted(self.fetched), ["a", "b", "c", "d", "e", "e"])
+        # "e" was fetched ahead before the stop and listened to by no one, so it is fetched once more, and listened to once.
+        self.assertEqual((sorted(self.fetched), self.ear.heard), (["a", "b", "c", "d", "e", "e"], 1))
         self.assertEqual(self.shown(), ["a", "b", "c", "d", "e"])
 
     def test_leave_what_is_up_while_a_recording_cannot_be_fetched(self):

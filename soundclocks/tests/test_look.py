@@ -57,8 +57,12 @@ class Index(unittest.TestCase):
         with mock.patch.object(web, "ask", return_value=self.answer(2, "a", "b")):
             self.assertEqual(len(look.every("x", "uri")), 2)
         for answer in (self.answer(200, "a", "b"), b'{"errors":[{}]}'):
-            with mock.patch.object(web, "ask", return_value=answer), self.assertRaises(web.Failed):
+            with mock.patch.object(web, "ask", return_value=answer), mock.patch.object(look, "PAUSE", 0), self.assertRaises(web.Failed):
                 look.every("x", "uri")
+
+    def test_that_is_busy_is_asked_again(self):
+        with mock.patch.object(web, "ask", side_effect=[web.Failed("HTTP 400"), b'{"data":null,"errors":[{}]}', self.answer(1, "a")]), mock.patch.object(look, "PAUSE", 0):
+            self.assertEqual(len(look.every("x", "uri")), 1)
 
 
 class Fetching(unittest.TestCase):

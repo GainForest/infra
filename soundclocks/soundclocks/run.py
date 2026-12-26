@@ -24,7 +24,7 @@ from .look import Recorder, Recording
 from .state import PIPELINE, Settled, State
 from .tables import LeftOut, Refused, Tables
 
-#: The most files, and bytes of sound, held in memory at once.
+#: The most files, and bytes of sound, in one batch. Two are held in memory at once.
 BATCH, BATCH_BYTES = 90, 700_000_000
 #: The most of what is up that one run may take down.
 MOST_GONE = 0.1
@@ -49,12 +49,12 @@ def fetch(one: Recording) -> tuple[Recording, tuple | None, Settled | None, str]
         return one, None, Settled(why=str(error)), ""
 
 
-def work(todo: list[Recording], state: State, ear, threads: int) -> None:
-    """Works out some recordings a batch at a time, each batch on the disk before the next begins."""
+def batches(todo: list[Recording], threads: int):
+    """The recordings fetched, a batch at a time: those there is sound of, and what the others came to."""
     waiting = list(todo)
     with concurrent.futures.ThreadPoolExecutor(threads) as pool:
         while waiting:
-            batch, size, found = [], 0, {}
+            batch, size, found, missed = [], 0, {}, {}
             while waiting and len(batch) < BATCH and size < BATCH_BYTES:
                 part, waiting = waiting[: threads * 2], waiting[threads * 2 :]
                 for one, heard, settled, why in pool.map(fetch, part):
@@ -64,12 +64,25 @@ def work(todo: list[Recording], state: State, ear, threads: int) -> None:
                     elif settled:
                         found[one.content] = settled
                     else:
-                        state.missed(one.content, why)
+                        missed[one.content] = why
+            yield batch, found, missed, len(waiting)
+
+
+def work(todo: list[Recording], state: State, ear, threads: int) -> None:
+    """Works out some recordings a batch at a time, each on the disk before the next is listened to. The next is fetched meanwhile."""
+    with concurrent.futures.ThreadPoolExecutor(1) as ahead:
+        ready = batches(todo, threads)
+        coming = ahead.submit(next, ready, None)
+        while (got := coming.result()) is not None:
+            batch, found, missed, left = got
+            coming = ahead.submit(next, ready, None)
             names = ear.hear([(samples, rate) for _, (samples, rate, _) in batch]) if batch else []
             for (one, (_, rate, loudness)), (voice, heard) in zip(batch, names, strict=True):
                 found[one.content] = Settled(tuple(loudness), rate, voice, heard)
             state.settle(found)
-            say("worked", recordings=len(found), left=len(waiting))
+            for content, why in missed.items():
+                state.missed(content, why)
+            say("worked", recordings=len(found), left=left)
 
 
 def soundclock(recorder: Recorder, settled: dict[str, Settled], number: int, listed_at: str, ear, zone_of) -> tuple[dict, list[dict]] | None:
