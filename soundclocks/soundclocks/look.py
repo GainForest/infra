@@ -20,7 +20,7 @@ RECORDERS = "uri name decimalLatitude decimalLongitude"
 @dataclasses.dataclass(frozen=True)
 class Recording:
     key: str
-    #: What the file is, by the content id of the smaller copy its account keeps: the same in two records of one file.
+    #: The account, and the content id of the smaller copy it keeps of the file: the same in two of its records of one file.
     content: str
     url: str
     file: str | None
@@ -131,7 +131,9 @@ def recorders(deployments: list[dict], records: list[dict]) -> list[Recorder]:
         if content_of(newest[(account, url)]) != content or parts(recorder)[0] != account:
             continue
         name = (row["name"] or "").strip()[:300] or None
-        one = Recording(parts(row["uri"])[1], content, url, name, at.date().isoformat(), at.hour * 60 + at.minute)
+        # What a recording came to is kept under its account too: anyone can write a record with somebody else's content id and
+        # a bad address, and that must decide nothing about the recording it names.
+        one = Recording(parts(row["uri"])[1], f"{account} {content}", url, name, at.date().isoformat(), at.hour * 60 + at.minute)
         held.setdefault(recorder, {}).setdefault(content, one)
     found = []
     for row in deployments:

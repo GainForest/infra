@@ -42,7 +42,7 @@ second one ends at once while the first is going.
 
 A recorder is published only once all of its recordings are settled. Until then
 the last good soundclock stays up. A recording that could not be fetched is tried
-again by the next run, and after six days it counts as gone.
+again by the next run. Once that has failed on six dates (UTC), it counts as gone.
 
 The rules are modelled in gainforest-app, `spec/Soundclock.tla`. Changing what is
 worked out means changing `PIPELINE` in `soundclocks/state.py`, after which

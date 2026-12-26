@@ -36,6 +36,10 @@ class Recorders(unittest.TestCase):
     def test_keep_a_recording_whose_address_somebody_else_wrote_in_a_record_of_theirs(self):
         self.assertEqual(self.keys(record("one"), record("theirs", content=None, created="2026-12-22T00:00:00Z", by=OTHER, of=OTHER)), ["one"])
 
+    def test_share_no_result_with_a_recording_somebody_else_gave_the_same_content_id(self):
+        found = look.recorders([recorder(), recorder(did=OTHER)], [record("one"), record("theirs", url="none.wav", by=OTHER, of=OTHER)])
+        self.assertEqual(len({one.content for each in found for one in each.recordings}), 2)
+
     def test_leave_out_a_record_that_cannot_be_used(self):
         self.assertEqual(self.keys(record("a", url=None), record("b", content=None), record("c", at=None), record("d", at="soon"), record("e", by=OTHER)), [])
 
