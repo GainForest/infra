@@ -61,5 +61,12 @@ class MuchTraded(unittest.TestCase):
             self.assertFalse(lists.much_traded(row), row)
 
 
+class OtherNames(unittest.TestCase):
+    def test_are_the_synonyms_and_the_subspecies_that_are_sold(self):
+        synonyms = [{"birdlife_species": "Gracupica contra", "synonyms": "Sturnus contra"}]
+        songbirds = [{"birdlife_species": "Gracupica contra", "SiTDB_affected_subspecies": "floweri, jalla"}, {"birdlife_species": "Turdus pelios", "SiTDB_affected_subspecies": ""}]
+        self.assertEqual(lists.other_names(synonyms, songbirds), {"Gracupica contra": {"Sturnus contra", "Gracupica floweri", "Gracupica jalla"}, "Turdus pelios": set()})
+
+
 if __name__ == "__main__":
     unittest.main()

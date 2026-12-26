@@ -1,6 +1,6 @@
 # Songbirds in Trade Database, in Juergens et al. (2021), doi.org/10.1016/j.dib.2021.107093 (CC BY 4.0).
 # Which of its species: much_traded in soundclocks/lists.py.
-Acanthis flammea	Redpoll	Acanthis cabaret; Acanthis hornemanni; Acanthis hornemannii; Acanthis linaria; Carduelis cabaret; Carduelis caberet; Carduelis flammea; Carduelis hornemanni
+Acanthis flammea	Redpoll	Acanthis cabaret; Acanthis hornemanni; Acanthis hornemannii; Acanthis linaria; Acanthis rostrata; Carduelis cabaret; Carduelis caberet; Carduelis flammea; Carduelis hornemanni
 Acridotheres cinereus	Pale-bellied Myna
 Acridotheres cristatellus	Crested Myna	Aethiopsar cristatellus
 Acridotheres fuscus	Jungle Myna
@@ -17,7 +17,7 @@ Aegithalos concinnus	Black-throated Tit	Aegithina concinnus
 Aegithina tiphia	Common Iora
 Aegithina viridissima	Green Iora
 Aethopyga duyvenbodei	Elegant Sunbird
-Aethopyga gouldiae	Gould's Sunbird
+Aethopyga gouldiae	Gould's Sunbird	Aethopyga annamensis
 Aethopyga siparaja	Crimson Sunbird
 Agelasticus thilius	Yellow-winged Blackbird	Agelaius thilius; Agelastictus thilius; Chrysomus thilius
 Agropsar philippensis	Chestnut-cheeked Starling	Sturnia philippensis; Sturnus philippensis
@@ -25,11 +25,11 @@ Agropsar sturninus	Purple-backed Starling	Sturnia sturnina; Sturnus sturninus
 Ailuroedus buccoides	White-eared Catbird	Ailuroedus geislerorum; Ailuroedus stonii
 Alauda gulgula	Oriental Skylark
 Alophoixus bres	Brown-cheeked Bulbul	Criniger bres
-Alophoixus ochraceus	Ochraceous Bulbul	Criniger ochraceus
+Alophoixus ochraceus	Ochraceous Bulbul	Alophoixus sumatranus; Criniger ochraceus
 Alophoixus tephrogenys	Grey-cheeked Bulbul
 Amandava amandava	Red Avadavat
 Amandava formosa	Green Avadavat	Estrilda formosa; Sporaeginthus formosus
-Amandava subflava	Zebra Waxbill	Sporaeginthus subflavus
+Amandava subflava	Zebra Waxbill	Amandava clarkei; Sporaeginthus subflavus
 Ampeliceps coronatus	Golden-crested Myna
 Anisognathus somptuosus	Blue-winged Mountain-tanager
 Anthreptes malacensis	Brown-throated Sunbird
@@ -41,7 +41,7 @@ Antilophia bokermanni	Araripe Manakin
 Anumara forbesi	Forbes's Blackbird	Curaeus forbesi
 Aplonis metallica	Metallic Starling	Aplonis circumscripta; Aplonis metallicus; Aplornis metallica
 Aplonis minor	Short-tailed Starling
-Aplonis panayensis	Asian Glossy Starling
+Aplonis panayensis	Asian Glossy Starling	Aplonis strigata
 Arremon taciturnus	Pectoral Sparrow
 Artamus leucoryn	White-breasted Woodswallow	Artamus leucorhynchus; Artamus leucorynchus
 Basilornis celebensis	Sulawesi Myna
@@ -56,14 +56,14 @@ Calliope calliope	Siberian Rubythroat	Erithacus calliope; Luscinia calliope
 Calyptomena viridis	Green Broadbill
 Cardinalis cardinalis	Northern Cardinal	Richmondena cardinalis
 Cardinalis phoeniceus	Vermilion Cardinal	Pyrrhuloxia phoeniceus
-Carduelis caniceps	Eastern Goldfinch
-Carduelis carduelis	European Goldfinch
+Carduelis caniceps	Eastern Goldfinch	Carduelis paropanisi; Carduelis subulata
+Carduelis carduelis	European Goldfinch	Carduelis balcanica; Carduelis brevirostris; Carduelis frigoris; Carduelis niediecki; Carduelis parva; Carduelis tschusii
 Carduelis corsicana	Corsican Finch	Serinus corsicana; Serinus corsicanus
 Cephalopterus penduliger	Long-wattled Umbrellabird
 Ceratopipra erythrocephala	Golden-headed Manakin	Dixiphia erythrocephala; Pipra erythrocephala
 Chalcoparia singalensis	Ruby-cheeked Sunbird	Anthreptes singalensis
 Chiroxiphia caudata	Blue Manakin
-Chiroxiphia pareola	Blue-backed Manakin
+Chiroxiphia pareola	Blue-backed Manakin	Chiroxiphia regina
 Chlamydera cerviniventris	Fawn-breasted Bowerbird	Ptilonorhynchus cerviniventris
 Chloebia gouldiae	Gouldian Finch	Erythrura gouldiae
 Chloris ambigua	Black-headed Greenfinch	Carduelis ambigua
@@ -86,15 +86,15 @@ Chrysomus ruficapillus	Chestnut-capped Blackbird	Agelaius ruficapillus
 Cicinnurus magnificus	Magnificent Bird-of-paradise	Diphyllodes magnifica; Diphyllodes magnificus
 Cicinnurus regius	King Bird-of-paradise
 Cinnyricinclus leucogaster	Violet-backed Starling
-Cinnyris jugularis	Olive-backed Sunbird	Nectarinia jugularis
-Cissa chinensis	Common Green Magpie
+Cinnyris jugularis	Olive-backed Sunbird	Cinnyris frenatus; Cinnyris ornatus; Nectarinia jugularis
+Cissa chinensis	Common Green Magpie	Cissa minor
 Cissa hypoleuca	Indochinese Green Magpie
 Cissa thalassina	Javan Green Magpie
 Cochoa azurea	Javan Cochoa
 Cochoa beccarii	Sumatran Cochoa
 Coereba flaveola	Bananaquit	Certhiola bahamensis; Coereba bahamensis; Coereba luteola
 Compsothraupis loricata	Scarlet-throated Tanager	Sericossypha loricata
-Copsychus saularis	Oriental Magpie-robin
+Copsychus saularis	Oriental Magpie-robin	Copsychus amoenus; Copsychus muticus
 Copsychus sechellarum	Seychelles Magpie-robin
 Coracina larvata	Sunda Cuckooshrike
 Corvus corax	Common Raven
@@ -111,10 +111,10 @@ Crithagra atrogularis	Black-throated Canary	Serinus atrogularis
 Crithagra flavigula	Yellow-throated Seedeater	Serinus flavigula
 Crithagra gularis	Streaky-headed Seedeater	Serinus gularis
 Crithagra leucopygia	White-rumped Seedeater	Serinus leucopygius
-Crithagra mozambica	Yellow-fronted Canary	Serinus mozambicus
+Crithagra mozambica	Yellow-fronted Canary	Crithagra granti; Crithagra mozambicus; Crithagra punctigula; Serinus mozambicus
 Crithagra reichenowi	Reichenow's Seedeater	Serinus reichenowi
 Crypsirina temia	Racquet-tailed Treepie
-Cyanecula svecica	Bluethroat	Cyanecula suecica; Cyanosylvia suecica; Erithacus svecica; Erithacus svecicus; Luscinia svecica; Luscinia svecicus
+Cyanecula svecica	Bluethroat	Cyanecula cyanecula; Cyanecula suecica; Cyanecula svec; Cyanecula volgae; Cyanosylvia suecica; Erithacus svecica; Erithacus svecicus; Luscinia svecica; Luscinia svecicus
 Cyanerpes caeruleus	Purple Honeycreeper
 Cyanerpes cyaneus	Red-legged Honeycreeper
 Cyanistes cyanus	Azure Tit	Cyanestes cyanus; Cyanistes flavipectus; Parus cyanus; Parus flavipectus
@@ -124,13 +124,13 @@ Cyanocorax cristatellus	Curl-crested Jay
 Cyanocorax cyanomelas	Purplish Jay
 Cyanocorax cyanopogon	White-naped Jay
 Cyanocorax mystacalis	White-tailed Jay
-Cyanocorax yncas	Green Jay	Cyanocorax luxuosus; Xanthoura luxuosa; Xanthoura yncas
+Cyanocorax yncas	Green Jay	Cyanocorax glaucescens; Cyanocorax luxuosus; Xanthoura luxuosa; Xanthoura yncas
 Cyanoderma ruficeps	Rufous-capped Babbler	Stachyridopsis ruficeps; Stachyris ruficeps
 Cyanoloxia brissonii	Ultramarine Grosbeak	Cyanocompsa brissonii; Passerina brissonii
 Cyanopica cooki	Iberian Azure-winged Magpie
 Cyanopica cyanus	Asian Azure-winged Magpie	Cyanopica cyana
 Cyanoptila cyanomelana	Blue-and-white Flycatcher	Cyanoptila cyanomelaena
-Cyornis banyumas	Hill Blue-flycatcher	Cyornis whitei; Niltava banyumas
+Cyornis banyumas	Hill Blue-flycatcher	Cyornis ligus; Cyornis whitei; Niltava banyumas
 Cyornis caerulatus	Large-billed Blue-flycatcher	Cyornis caerulata; Niltava caerulata
 Cyornis concretus	White-tailed Flycatcher	Cyornis concreta; Niltava concreta
 Cyornis rubeculoides	Blue-throated Blue-flycatcher
@@ -142,18 +142,18 @@ Dacnis lineata	Black-faced Dacnis
 Dendrocitta formosae	Grey Treepie
 Dendrocitta occipitalis	Sumatran Treepie
 Dicaeum cruentatum	Scarlet-backed Flowerpecker
-Dicaeum trigonostigma	Orange-bellied Flowerpecker
+Dicaeum trigonostigma	Orange-bellied Flowerpecker	Dicaeum flaviclunis
 Dicaeum trochileum	Scarlet-headed Flowerpecker
 Dicrurus bracteatus	Spangled Drongo
-Dicrurus hottentottus	Hair-crested Drongo	Dicrurus palawanensis
+Dicrurus hottentottus	Hair-crested Drongo	Dicrurus jentincki; Dicrurus palawanensis
 Dicrurus leucophaeus	Ashy Drongo
-Dicrurus macrocercus	Black Drongo
+Dicrurus macrocercus	Black Drongo	Dicrurus hailand; Dicrurus ndonesia
 Dicrurus paradiseus	Greater Racquet-tailed Drongo
 Dicrurus remifer	Lesser Racquet-tailed Drongo
 Dicrurus sumatranus	Sumatran Drongo
 Dives warczewiczi	Scrub Blackbird	Dives kalinowskii; Dives warsewiczi; Dives warszewiczi
 Dolichonyx oryzivorus	Bobolink
-Emberiza aureola	Yellow-breasted Bunting	Schoeniclus aureolus
+Emberiza aureola	Yellow-breasted Bunting	Emberiza ornata; Schoeniclus aureolus
 Emberiza citrinella	Yellowhammer
 Emberiza elegans	Yellow-throated Bunting	Schoeniclus elegans
 Emberiza flaviventris	Golden-breasted Bunting	Fringillaria flaviventris
@@ -164,14 +164,14 @@ Emberiza rutila	Chestnut Bunting	Schoeniclus rutilus
 Emberiza spodocephala	Black-faced Bunting	Schoeniclus spodocephala
 Emberiza sulphurata	Yellow Bunting	Schoeniclus sulphuratus
 Entomyzon cyanotis	Blue-faced Honeyeater
-Eophona migratoria	Chinese Grosbeak	Coccothraustes migratorius; Eophona melanura
+Eophona migratoria	Chinese Grosbeak	Coccothraustes migratorius; Eophona melanura; Eophona sowerbyi
 Eophona personata	Japanese Grosbeak	Coccothraustes personatus
 Erithacus rubecula	European Robin	Erithacus superbus
-Erythrura hyperythra	Tawny-breasted Parrotfinch
+Erythrura hyperythra	Tawny-breasted Parrotfinch	Erythrura intermedia
 Erythrura pealii	Fiji Parrotfinch
 Erythrura prasina	Pin-tailed Parrotfinch
 Estrilda astrild	Common Waxbill
-Estrilda melpoda	Orange-cheeked Waxbill
+Estrilda melpoda	Orange-cheeked Waxbill	Estrilda fucata
 Eumyias thalassinus	Verditer Flycatcher	Eumyias thalassina; Muscicapa thalassina; Muscicapa thallasina
 Euodice cantans	African Silverbill	Lonchura cantans
 Euodice malabarica	Indian Silverbill	Lonchura malabarica
@@ -187,7 +187,7 @@ Ficedula hypoleuca	European Pied Flycatcher	Ficedula speculigera; Muscicapa atri
 Ficedula westermanni	Little Pied Flycatcher
 Ficedula zanthopygia	Yellow-rumped Flycatcher
 Foudia madagascariensis	Red Fody	Foudia bruante
-Fringilla coelebs	Common Chaffinch	Fringilla caelebs
+Fringilla coelebs	Common Chaffinch	Fringilla africana; Fringilla caelebs; Fringilla canariensis; Fringilla moreletti; Fringilla palmae; Fringilla spodiogenys
 Fringilla montifringilla	Brambling
 Fringilla teydea	Tenerife Blue Chaffinch
 Furnarius rufus	Rufous Hornero
@@ -200,9 +200,9 @@ Garrulax courtoisi	Blue-crowned Laughingthrush	Dryonastes courtoisi; Ianthocincl
 Garrulax leucolophus	White-crested Laughingthrush
 Garrulax lugubris	Black Laughingthrush	Melanocichla lugubris
 Garrulax mitratus	Chestnut-capped Laughingthrush	Ianthocincla mitrata; Pterorhinus mitratus; Rhinocichla mitrata
-Garrulax monileger	Lesser Necklaced Laughingthrush
+Garrulax monileger	Lesser Necklaced Laughingthrush	Garrulax pasquieri
 Garrulax ocellatus	Spotted Laughingthrush	Ianthocincla ocellata
-Garrulax palliatus	Sunda Laughingthrush
+Garrulax palliatus	Sunda Laughingthrush	Garrulax schistochlamys
 Garrulax pectoralis	Greater Necklaced Laughingthrush	Ianthocincla pectoralis; Pterorhinus pectoralis
 Garrulax rufifrons	Rufous-fronted Laughingthrush
 Garrulax sannio	White-browed Laughingthrush	Ianthocincla sannio; Pterorhinus sannio
@@ -210,7 +210,7 @@ Garrulax taewanus	Taiwan Hwamei	Leucodioptron taewanum
 Garrulus bispecularis	Plain-crowned Jay
 Garrulus glandarius	Eurasian Jay
 Garrulus leucotis	White-faced Jay
-Geokichla citrina	Orange-headed Thrush	Zoothera citrina
+Geokichla citrina	Orange-headed Thrush	Geokichla aurimacula; Geokichla meli; Geokichla rubecula; Zoothera citrina
 Geokichla dohertyi	Chestnut-backed Thrush	Zoothera dohertyi
 Geokichla erythronota	Red-backed Thrush	Zoothera erythronota
 Geokichla interpres	Chestnut-capped Thrush	Zoothera interpres
@@ -220,7 +220,7 @@ Gnorimopsar chopi	Chopi Blackbird
 Gracula religiosa	Common Hill Myna	Gracula enganensis
 Gracula robusta	Nias Hill Myna
 Gracula venerata	Tenggara Hill Myna
-Gracupica contra	Asian Pied Starling	Sturnus contra
+Gracupica contra	Asian Pied Starling	Gracupica floweri; Sturnus contra
 Gracupica jalla	Javan Pied Starling
 Gracupica nigricollis	Black-collared Starling	Sturnus nigricollis
 Granatina ianthinogaster	Purple Grenadier	Uraeginthus ianthinogaster
@@ -234,7 +234,7 @@ Heleia wallacei	Yellow-spectacled White-eye	Lophozosterops wallacei; Zosterops w
 Hemithraupis guira	Guira Tanager
 Hemixos flavala	Ashy Bulbul
 Hesperiphona vespertina	Evening Grosbeak	Coccothraustes vespertina; Coccothraustes vespertinus
-Heterophasia desgodinsi	Black-headed Sibia	Malacias desgodinsi
+Heterophasia desgodinsi	Black-headed Sibia	Heterophasia robinsoni; Malacias desgodinsi
 Heterophasia picaoides	Long-tailed Sibia
 Hodgsonius phaenicuroides	White-bellied Redstart	Hodgsonius phoenicuroides; Luscinia phaenicuroides; Luscinia phoenicuroides
 Hydrornis guajanus	Javan Banded Pitta	Pitta guajana
@@ -244,24 +244,24 @@ Icterus chrysocephalus	Moriche Oriole
 Icterus jamacaii	Campo Troupial	Icterus jamaicaii
 Icterus nigrogularis	Yellow Oriole
 Icterus pyrrhopterus	Variable Oriole
-Irena puella	Asian Fairy-bluebird
+Irena puella	Asian Fairy-bluebird	Irena ndonesia; Irena turcosa
 Ixidia squamata	Scaly-breasted Bulbul	Ixodia squamata; Pycnonotus squamatus; Rubigula squamata
 Ixos malaccensis	Streaked Bulbul	Hypsipetes malaccensis
-Kittacincla malabarica	White-rumped Shama	Copsychus malabaricus; Copsychus stricklandii; Kittacincla stricklandii
-Lagonosticta rubricata	African Firefinch	Lagonosticta landanae
-Lagonosticta senegala	Red-billed Firefinch	Lagonostica senegala
+Kittacincla malabarica	White-rumped Shama	Copsychus malabaricus; Copsychus stricklandii; Kittacincla barbouri; Kittacincla hzypoliza; Kittacincla interposita; Kittacincla macrura; Kittacincla melanura; Kittacincla mirabilis; Kittacincla nigricauda; Kittacincla omissa; Kittacincla opisthochra; Kittacincla stricklandii; Kittacincla suavis; Kittacincla tricolor
+Lagonosticta rubricata	African Firefinch	Lagonosticta haemaceptophala; Lagonosticta landanae; Lagonosticta neglecta
+Lagonosticta senegala	Red-billed Firefinch	Lagonostica senegala; Lagonosticta flavodorsalis; Lagonosticta ruberrima
 Lalage nigra	Pied Triller
 Lamprotornis iris	Emerald Starling	Coccycolius iris
 Lamprotornis purpureus	Purple Starling
 Lamprotornis regius	Golden-breasted Starling	Cosmopsarus regius
 Lamprotornis superbus	Superb Starling	Spreo superbus
 Laniellus albonotatus	Spotted Crocias	Crocias albonotatus
-Lanius schach	Long-tailed Shrike
+Lanius schach	Long-tailed Shrike	Lanius bentet
 Lanius tigrinus	Tiger Shrike
 Larvivora cyane	Siberian Blue Robin	Erithacus cyane; Luscinia cyane
 Larvivora sibilans	Rufous-tailed Robin	Erithacus sibilans; Luscinia sibilans
 Leiothrix argentauris	Silver-eared Mesia
-Leiothrix laurinae	Sumatran Mesia
+Leiothrix laurinae	Sumatran Mesia	Leiothrix rookmakeri
 Leiothrix lutea	Red-billed Leiothrix
 Leistes superciliaris	White-browed Blackbird	Sturnella superciliaris
 Leptocoma brasiliana	Maroon-bellied Sunbird
@@ -274,7 +274,7 @@ Liocichla omeiensis	Emei Shan Liocichla
 Liocichla phoenicea	Red-faced Liocichla
 Liocichla ripponi	Scarlet-faced Liocichla
 Liocichla steerii	Taiwan Liocichla
-Lonchura atricapilla	Chestnut Munia
+Lonchura atricapilla	Chestnut Munia	Lonchura jagori
 Lonchura ferruginosa	White-capped Munia
 Lonchura fuscans	Dusky Munia
 Lonchura fuscata	Timor Sparrow	Padda fuscata
@@ -284,19 +284,19 @@ Lonchura maja	White-headed Munia
 Lonchura malacca	Tricoloured Munia
 Lonchura molucca	Black-faced Munia
 Lonchura oryzivora	Java Sparrow	Padda oryzivora
-Lonchura pallida	Pale-headed Munia
-Lonchura punctulata	Scaly-breasted Munia
-Lonchura quinticolor	Five-coloured Munia
-Lonchura striata	White-rumped Munia	Lonchura domestica
+Lonchura pallida	Pale-headed Munia	Lonchura subcastanea
+Lonchura punctulata	Scaly-breasted Munia	Lonchura nisoria
+Lonchura quinticolor	Five-coloured Munia	Lonchura sumbae
+Lonchura striata	White-rumped Munia	Lonchura domestica; Lonchura swinhoei
 Lonchura vana	Grey-banded Mannikin
 Lophorina magnifica	Magnificent Riflebird	Ptiloris magnificus
-Loxia curvirostra	Red Crossbill	Loxia sinesciuris
+Loxia curvirostra	Red Crossbill	Loxia himalayensis; Loxia japonica; Loxia sinesciuris
 Loxia leucoptera	Two-barred Crossbill
 Loxia pytyopsittacus	Parrot Crossbill
-Luscinia megarhynchos	Common Nightingale	Erithacus megarhynchos
+Luscinia megarhynchos	Common Nightingale	Erithacus megarhynchos; Luscinia hafizi
 Machlolophus holsti	Yellow Tit	Macholophus holsti; Parus holsti
 Machlolophus spilonotus	Yellow-cheeked Tit	Parus spilonotus
-Malacocincla sepiaria	Horsfield's Babbler	Malacocincla sepiarium; Malacocincla vanderbilti; Trichastoma sepiarium; Trichastoma vanderbilti; Turdinus sepiarius
+Malacocincla sepiaria	Horsfield's Babbler	Malacocincla sepiarium; Malacocincla sepiarius; Malacocincla vanderbilti; Trichastoma sepiarium; Trichastoma vanderbilti; Turdinus sepiarius
 Megalurus palustris	Striated Grassbird
 Melanochlora sultanea	Sultan Tit
 Melanospiza bicolor	Black-faced Grassquit	Euetheia bicolor; Tiaris bicolor
@@ -307,13 +307,13 @@ Minla ignotincta	Red-tailed Minla
 Mino dumontii	Yellow-faced Myna
 Mionectes rufiventris	Grey-hooded Flycatcher	Pipromorpha rufiventris
 Mirafra erythrocephala	Indochinese Bushlark	Mirafra marionae
-Mirafra javanica	Horsfield's Bushlark	Mirafra cantillans
+Mirafra javanica	Horsfield's Bushlark	Mirafra cantillans; Mirafra parva
 Mixornis bornensis	Bold-striped Tit-babbler	Macronous bornensis; Macronus bornensis
 Molothrus bonariensis	Shiny Cowbird
 Molothrus oryzivorus	Giant Cowbird	Molothrus oryzivora; Scaphidura oryzivora
 Monticola gularis	White-throated Rock-thrush
 Monticola rufiventris	Chestnut-bellied Rock-thrush
-Monticola solitarius	Blue Rock-thrush
+Monticola solitarius	Blue Rock-thrush	Monticola philippensis
 Motacilla alba	White Wagtail	Motacilla alboides; Motacilla baicalensis; Motacilla leucopsis; Motacilla lugens; Motacilla ocularis; Motacilla personata; Motacilla subpersonata; Motacilla yarrellii
 Motacilla cinerea	Grey Wagtail
 Mycerobas affinis	Collared Grosbeak	Coccothraustes affinis
@@ -328,13 +328,13 @@ Niltava davidi	Fujian Niltava
 Niltava grandis	Large Niltava
 Niltava sumatrana	Rufous-vented Niltava
 Niltava sundara	Rufous-bellied Niltava
-Oriolus chinensis	Black-naped Oriole
+Oriolus chinensis	Black-naped Oriole	Oriolus broderipi; Oriolus yamamurae
 Oriolus cruentus	Javan Oriole
 Oriolus xanthonotus	Dark-throated Oriole
 Orthotomus ruficeps	Ashy Tailorbird
 Orthotomus sericeus	Rufous-tailed Tailorbird
 Orthotomus sutorius	Common Tailorbird	Orthotomus longicaudus
-Pachycephala fulvotincta	Rusty-breasted Whistler
+Pachycephala fulvotincta	Rusty-breasted Whistler	Pachycephala javana
 Pachycephala nudigula	Bare-throated Whistler
 Pachycephala pectoralis	Golden Whistler	Pachycephala balim; Pachycephala chlorura; Pachycephala citreogaster; Pachycephala collaris; Pachycephala intacta; Pachycephala macrorhyncha; Pachycephala occidentalis; Pachycephala utupuae
 Panurus biarmicus	Bearded Reedling
@@ -356,7 +356,7 @@ Passerina ciris	Painted Bunting	Cyanospiza ciris
 Passerina leclancherii	Orange-breasted Bunting
 Passerina rositae	Rose-bellied Bunting
 Pellorneum capistratum	Rufous-browed Babbler
-Pericrocotus cinnamomeus	Small Minivet
+Pericrocotus cinnamomeus	Small Minivet	Pericrocotus saturatus
 Pericrocotus flammeus	Scarlet Minivet	Pericrocotus speciosus
 Pericrocotus igneus	Fiery Minivet
 Pericrocotus miniatus	Sunda Minivet
@@ -367,7 +367,7 @@ Pheucticus ludovicianus	Rose-breasted Grosbeak	Habia ludoviciana; Hedymeles ludo
 Philemon buceroides	Helmeted Friarbird	Philemon gordoni; Philemon novaeguineae; Philemon yorki
 Phoenicurus auroreus	Daurian Redstart
 Phoenicurus fuliginosus	Plumbeous Water-redstart	Rhyacornis fuliginosa; Rhyacornis fuliginosus
-Phoenicurus ochruros	Black Redstart
+Phoenicurus ochruros	Black Redstart	Phoenicurus gibraltariensis
 Phoenicurus phoenicurus	Common Redstart
 Phylloscopus inornatus	Yellow-browed Warbler	Abrornis inornata; Abrornis inornatus
 Phylloscopus proregulus	Pallas's Leaf-warbler	Abrornis proregulus
@@ -381,22 +381,22 @@ Piranga olivacea	Scarlet Tanager	Piranga erythromelas
 Piranga rubra	Summer Tanager
 Pitangus sulphuratus	Great Kiskadee	Pitangus derbianus
 Pitohui dichrous	Hooded Pitohui
-Pitohui kirhocephalus	Northern Variable Pitohui
+Pitohui kirhocephalus	Northern Variable Pitohui	Pitohui meyeri
 Pitohui uropygialis	Southern Variable Pitohui
 Pitta megarhyncha	Mangrove Pitta
 Pitta moluccensis	Blue-winged Pitta
 Pitta sordida	Western Hooded Pitta
-Platylophus galericulatus	Crested Jay
+Platylophus galericulatus	Crested Jay	Platylophus coronatus
 Ploceus castaneiceps	Taveta Golden Weaver
-Ploceus cucullatus	Village Weaver	Ploceus nigriceps
+Ploceus cucullatus	Village Weaver	Ploceus abyssinicus; Ploceus collaris; Ploceus nigriceps
 Ploceus hypoxanthus	Asian Golden Weaver
 Ploceus manyar	Streaked Weaver
-Ploceus philippinus	Baya Weaver
+Ploceus philippinus	Baya Weaver	Ploceus infortunatus
 Pomatorhinus montanus	Chestnut-backed Scimitar-babbler
 Poospiza nigrorufa	Black-and-rufous Warbling-finch	Poospiza assistufa
 Prinia familiaris	Bar-winged Prinia
 Prinia flaviventris	Yellow-bellied Prinia
-Prinia inornata	Plain Prinia
+Prinia inornata	Plain Prinia	Prinia blythi
 Prinia polychroa	Brown Prinia
 Prinia superciliaris	Hill Prinia
 Prionochilus thoracicus	Scarlet-breasted Flowerpecker
@@ -406,11 +406,11 @@ Psarocolius decumanus	Crested Oropendola
 Psarocolius viridis	Green Oropendola
 Pseudoleistes guirahuro	Yellow-rumped Marshbird	Psuedoleistes guirahuro
 Pycnonotus aurigaster	Sooty-headed Bulbul
-Pycnonotus bimaculatus	Orange-spotted Bulbul
+Pycnonotus bimaculatus	Orange-spotted Bulbul	Pycnonotus tenggerensis
 Pycnonotus blanfordi	Streak-eared Bulbul	Pycnonotus conradi; Pycnonotus robinsoni
 Pycnonotus cafer	Red-vented Bulbul
 Pycnonotus finlaysoni	Stripe-throated Bulbul
-Pycnonotus goiavier	Yellow-vented Bulbul
+Pycnonotus goiavier	Yellow-vented Bulbul	Pycnonotus analis
 Pycnonotus jocosus	Red-whiskered Bulbul
 Pycnonotus leucotis	White-eared Bulbul
 Pycnonotus plumosus	Olive-winged Bulbul
@@ -421,7 +421,7 @@ Pycnonotus xanthorrhous	Brown-breasted Bulbul
 Pycnonotus zeylanicus	Straw-headed Bulbul
 Pygochelidon cyanoleuca	Blue-and-white Swallow	Notiochelidon cyanoleuca
 Pyrrhula erythaca	Grey-headed Bullfinch
-Pyrrhula pyrrhula	Eurasian Bullfinch	Pyrrhula cineracea
+Pyrrhula pyrrhula	Eurasian Bullfinch	Pyrrhula cineracea; Pyrrhula ciniracea; Pyrrhula europaea; Pyrrhula griseiventris; Pyrrhula iberiae
 Pyrrhula waterstradti	Malay Bullfinch
 Pyrrhulagra nigra	Cuban Bullfinch	Melopyrrha nigra
 Pytilia melba	Green-winged Pytilia
@@ -432,7 +432,7 @@ Rhipidura euryura	White-bellied Fantail
 Rhipidura javanica	Sunda Pied Fantail
 Riparia riparia	Collared Sand Martin	Hirundo riparia; Riparia ijimae
 Rubigula dispar	Ruby-throated Bulbul	Pycnonotus dispar
-Rubigula flaviventris	Black-crested Bulbul	Pycnonotus flaviventris
+Rubigula flaviventris	Black-crested Bulbul	Pycnonotus flaviventris; Rubigula caecilii
 Rupicola peruvianus	Andean Cock-of-the-rock	Rupicola peruviana
 Rupicola rupicola	Guianan Cock-of-the-rock
 Saltator atricollis	Black-throated Saltator	Saltatricula atricollis
@@ -452,7 +452,7 @@ Serinus serinus	European Serin
 Serinus syriacus	Syrian Serin
 Sialia sialis	Eastern Bluebird
 Sibia morrisoniana	Taiwan Barwing	Actinodura morrisoniana
-Sicalis flaveola	Saffron Finch
+Sicalis flaveola	Saffron Finch	Sicalis brasiliensis; Sicalis valida
 Sicalis luteola	Grassland Yellow-finch	Sicalis luteiventris
 Sinosuthora alphonsiana	Ashy-throated Parrotbill	Paradoxornis alphonsianus
 Sinosuthora webbiana	Vinous-throated Parrotbill	Paradoxornis webbianus; Suthora webbiana
@@ -460,10 +460,10 @@ Sitta azurea	Blue Nuthatch
 Sitta formosa	Beautiful Nuthatch
 Sitta frontalis	Velvet-fronted Nuthatch
 Siva cyanouroptera	Blue-winged Minla	Actinodura cyanouroptera; Minla cyanouroptera
-Spermestes bicolor	Black-and-white Mannikin	Lonchura bicolor; Lonchura nigriceps; Lonchura poensis; Spermestes nigriceps
+Spermestes bicolor	Black-and-white Mannikin	Lonchura bicolor; Lonchura nigriceps; Lonchura poensis; Spermestes nigriceps; Spermestes poensis
 Spinus atratus	Black Siskin	Carduelis atrata; Spinus atrata; Sporagra atrata
 Spinus cucullatus	Red Siskin	Carduelis cucullata; Spinus cucullata; Sporagra cucullata
-Spinus magellanicus	Hooded Siskin	Carduelis magellanica; Carduelis santaecrucis; Spinus magellanica; Spinus santaecrucis; Sporagra magellanica
+Spinus magellanicus	Hooded Siskin	Carduelis magellanica; Carduelis santaecrucis; Spinus alleni; Spinus magellanica; Spinus peruanus; Spinus sanctaecrucis; Spinus santaecrucis; Sporagra magellanica
 Spinus yarrellii	Yellow-faced Siskin	Carduelis yarrellii; Sporagra yarrellii
 Spizixos semitorques	Collared Finchbill
 Spodiopsar sericeus	Red-billed Starling	Poliopsar sericeus; Sturnus sericeus
@@ -472,7 +472,7 @@ Sporophila americana	Wing-barred Seedeater
 Sporophila angolensis	Chestnut-bellied Seed-Finch	Oryzoborus angolensis
 Sporophila ardesiaca	Dubois's Seedeater
 Sporophila bouvreuil	Copper Seedeater
-Sporophila caerulescens	Double-collared Seedeater
+Sporophila caerulescens	Double-collared Seedeater	Sporophila yungae
 Sporophila castaneiventris	Chestnut-bellied Seedeater
 Sporophila collaris	Rusty-collared Seedeater
 Sporophila crassirostris	Large-billed Seed-finch	Oryzoborus crassirostris
@@ -492,7 +492,7 @@ Sporophila plumbea	Plumbeous Seedeater
 Sporophila ruficollis	Dark-throated Seedeater
 Sporophila schistacea	Slate-colored Seedeater
 Stachyris grammiceps	White-breasted Babbler
-Stachyris thoracica	White-bibbed Babbler
+Stachyris thoracica	White-bibbed Babbler	Stachyris orientalis
 Stephanophorus diadematus	Diademed Tanager
 Streptocitta albicollis	Southern White-necked Myna
 Sturnia pagodarum	Brahminy Starling	Sturnus pagodarum; Temenuchus pagodarum
@@ -508,9 +508,9 @@ Tangara chilensis	Paradise Tanager
 Tangara cyanicollis	Blue-necked Tanager	Stilpnia cyanicollis
 Tangara cyanocephala	Red-necked Tanager
 Tangara cyanoptera	Azure-shouldered Tanager	Thraupis cyanoptera
-Tangara episcopus	Blue-grey Tanager	Tanagra episcopus; Thraupis episcopus
+Tangara episcopus	Blue-grey Tanager	Tanagra episcopus; Tangara coelestis; Thraupis episcopus
 Tangara fastuosa	Seven-colored Tanager
-Tangara gyrola	Bay-headed Tanager
+Tangara gyrola	Bay-headed Tanager	Tangara toddi
 Tangara mexicana	Turquoise Tanager
 Tangara ornata	Golden-chevroned Tanager	Tanagra ornata; Thraupis ornata
 Tangara palmarum	Palm Tanager	Thraupis palmarum
@@ -527,7 +527,7 @@ Trochalopteron melanostigma	Silver-eared Laughingthrush	Garrulax melanostigma
 Trochalopteron milnei	Red-tailed Laughingthrush	Garrulax milnei
 Trochalopteron ngoclinhense	Golden-winged Laughingthrush	Garrulax ngoclinhensis; Trochalopteron ngoclinhensis
 Trochalopteron yersini	Collared Laughingthrush	Garrulax yersini
-Turdinus macrodactylus	Large Wren-babbler	Napothera macrodactyla; Turdinus macrodactyla
+Turdinus macrodactylus	Large Wren-babbler	Napothera macrodactyla; Turdinus lepidopleurus; Turdinus macrodactyla
 Turdus albicollis	White-necked Thrush	Turdus daguae
 Turdus amaurochalinus	Creamy-bellied Thrush
 Turdus boulboul	Grey-winged Blackbird
@@ -555,12 +555,12 @@ Yuhina nigrimenta	Black-chinned Yuhina	Yuhina nigrimentum
 Yuhina torqueola	Indochinese Yuhina	Staphida torqueola
 Zonotrichia capensis	Rufous-collared Sparrow
 Zosterops auriventer	Hume's White-eye
-Zosterops chloris	Lemon-bellied White-eye	Zosterops flavissimus
+Zosterops chloris	Lemon-bellied White-eye	Zosterops flavissimus; Zosterops intermedius; Zosterops maxi
 Zosterops erythropleurus	Chestnut-flanked White-eye	Zosterops erythropleura
 Zosterops eurycricotus	Kilimanjaro White-eye
 Zosterops everetti	Everett's White-eye
 Zosterops flavus	Javan White-eye	Zosterops flava
-Zosterops japonicus	Mountain White-eye	Zosterops japonica; Zosterops montanus
+Zosterops japonicus	Mountain White-eye	Zosterops japonica; Zosterops montanus; Zosterops ontanus
 Zosterops melanurus	Sangkar White-eye
 Zosterops meyeni	Lowland White-eye
 Zosterops palpebrosus	Indian White-eye	Zosterops palpebrosa

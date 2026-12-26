@@ -50,7 +50,7 @@ everything is worked out again.
 
 ## Species that are left out
 
-`soundclocks/may-show.json` lists the names that may be shown: 7,891 of the 11,725
+`soundclocks/may-show.json` lists the names that may be shown: 7,887 of the 11,725
 the model knows. Page and tables say nothing of any other. A name has to pass both:
 
 1. **Not at risk.** The IUCN Red List (July 2026) has it as Least Concern under the
@@ -58,19 +58,20 @@ the model knows. Page and tables say nothing of any other. A name has to pass bo
    threatened, near threatened, extinct or data deficient, and any name the Red List
    does not know.
 2. **Not sought by trappers.** The page says where the recorder stands, and a common
-   bird can be worth a lot in a cage. So these are left out too, 883 names:
+   bird can be worth a lot in a cage. So these are left out too, 887 names:
 
 | Left out | From |
 | --- | --- |
 | Every parrot and cockatoo | the order Psittaciformes in the Red List |
 | Animals in CITES Appendix I | [Species+](https://www.speciesplus.net), 26 December 2026 |
-| Songbirds in CITES Appendix II | the same |
+| Songbirds in CITES Appendix II, and those split from one of them since | the same, and Juergens et al. (2021), below |
 | 548 songbirds traded in numbers that may harm them | [A Global Assessment of Songbirds in Trade, Part 2](https://cites.org/eng/node/138343), BirdLife International for the CITES Secretariat (2023), table S1 |
 | Songbirds harmed by trade or traded in high numbers; in Southeast Asia and Brazil also in moderate numbers, or seized, if mostly caught in the wild | Songbirds in Trade Database, in [Juergens et al. (2021)](https://doi.org/10.1016/j.dib.2021.107093) (CC BY 4.0) |
 | Songbirds of Asia most threatened by trade, both tiers | [IUCN SSC Asian Songbird Trade Specialist Group](https://www.asiansongbirdtradesg.com/taxon-list), read 26 December 2026 |
 | The 45 songbirds most seized in the Atlantic Forest of Brazil | [Ferrari et al. (2023)](https://doi.org/10.3389/ffgc.2023.930668), table 1 (CC BY 4.0) |
 
-The lists are in `lists/`. One name in common is enough, since species get new names.
+The lists are in `lists/`. One name in common is enough, since species get new names,
+and a subspecies that is sold counts too, since a newer list may have it as a species.
 Of a species with one subspecies or population on a list, the whole species stays out.
 
 **Still shown:** the rest of CITES Appendix II, such as owls, birds of prey and

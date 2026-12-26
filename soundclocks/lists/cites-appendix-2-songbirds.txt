@@ -1,4 +1,5 @@
 # CITES Appendix II, the songbirds alone, which are on it for the trade in them: Species+ (UNEP-WCMC and the CITES Secretariat), speciesplus.net, 26 December 2026.
+# With those that newer lists have split from one of them, as Juergens et al. (2021) have it, doi.org/10.1016/j.dib.2021.107093 (CC BY 4.0).
 Amandava formosa
 Astrapia mayeri
 Astrapia nigra
@@ -21,9 +22,15 @@ Epimachus fastuosus
 Epimachus meyeri
 Garrulax canorus
 Garrulax taewanus
+Gracula indica	Southern Hill Myna
 Gracula religiosa
+Gracula robusta	Nias Hill Myna
+Gracula venerata	Tenggara Hill Myna
 Gubernatrix cristata
+Hydrornis irena	Malay Banded Pitta	Pitta irena
+Hydrornis schwaneri	Bornean Banded Pitta	Pitta schwaneri
 Leiothrix argentauris
+Leiothrix laurinae	Sumatran Mesia	Leiothrix rookmakeri
 Leiothrix lutea
 Lichenostomus melanops
 Liocichla omeiensis
@@ -32,6 +39,7 @@ Lonchura oryzivora
 Lophorina minor
 Lophorina niedda
 Lophorina superba
+Lycocorax obiensis	Obi Paradise-crow
 Lycocorax pyrrhopterus
 Macgregoria pulchra
 Manucodia ater
@@ -51,6 +59,7 @@ Paradisaea rubra
 Paradisaea rudolphi
 Paroaria capitata
 Paroaria coronata
+Parotia berlepschi	Bronze Parotia
 Parotia carolae
 Parotia helenae
 Parotia lawesii
