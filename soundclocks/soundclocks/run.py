@@ -24,9 +24,10 @@ from .look import Recorder, Recording
 from .state import PIPELINE, Settled, State
 from .tables import LeftOut, Refused, Tables
 
+RECORDER = "appGainforestAcDeployment"
 #: The most files, and bytes of sound, in one batch. Two are held in memory at once.
 BATCH, BATCH_BYTES = 90, 700_000_000
-#: The most of what is up that one run may take down.
+#: The most of what is up that may be gone at once, a community that left whole counted as one. More is taken for a fault of the index.
 MOST_GONE = 0.1
 
 
@@ -118,11 +119,15 @@ def digest_of(head: dict, rows: list[dict]) -> str:
     return hashlib.sha256(json.dumps([lasting, rows], sort_keys=True).encode()).hexdigest()
 
 
-def take_down(held: set[tuple[str, str]], there: list[Recorder], tables: Tables) -> None:
-    """A recorder that was deleted, or whose recordings all were, has no soundclock. Many at once is a fault, not a wish."""
-    gone = held - {(one.account, one.key) for one in there}
-    if len(gone) > max(2, len(held) * MOST_GONE):
-        raise Refused(f"{len(gone)} of {len(held)} soundclocks would be taken down")
+def take_down(held: set[tuple[str, str]], there: set[tuple[str, str]], tables: Tables) -> None:
+    """A recorder that was deleted, or whose recordings all were, has no soundclock. A community may leave with all of its
+    own, however many. Many recorders or communities at once are a fault of the index and no wish: then all stay up, the log
+    says so, and the run goes on, as stopping here would have it list everything again every hour. The next round's asks again.
+    One taken down by mistake is back after the next run, with nothing worked out again."""
+    gone = held - there
+    left = {account for account, _ in gone} - {account for account, _ in held & there}
+    if len(left) + sum(account not in left for account, _ in gone) > max(2, len(held) * MOST_GONE):
+        return say("not_taken_down", gone=len(gone), held=len(held))
     for account, key in sorted(gone):
         tables.take_down(account, key)
         say("taken_down", account=account, recorder=key)
@@ -184,10 +189,17 @@ class Run:
         return say("published", **at, recordings=len(rows), named=recorder.spot is not None)
 
 
-def listed(state: State, out: set[str], only: str | None) -> tuple[list[Recorder], list[Recorder], dict[str, int]]:
-    """Every recorder there is, those this run is for, and how many recordings each has that are new here. Fewest first, so a long run shows something early."""
-    there = look.recorders(look.every("appGainforestAcDeployment", look.RECORDERS), look.every("appGainforestAcAudio", look.RECORDINGS))
-    mine = [one for one in there if one.account not in out and only in (None, one.account)]
+def listed(state: State, out: set[str], only: str | None) -> tuple[set[tuple[str, str]], list[Recorder], dict[str, int]]:
+    """The recorders that may have a soundclock, those this run is for, and how many recordings each has that are new here. Fewest first, so a long run shows something early."""
+    deployments, unnamed = look.every(RECORDER, look.RECORDERS)
+    records, unread = look.every("appGainforestAcAudio", look.RECORDINGS)
+    found = look.recorders(deployments, records)
+    there = {(one.account, one.key) for one in found}
+    if unnamed or unread:
+        # One of what the index could not give may be a recorder's, or its last recording: whoever is still there keeps what is up.
+        there |= {look.parts(uri) for uri in look.standing(deployments, unnamed, RECORDER)}
+        say("unread", recorders=unnamed, recordings=unread)
+    mine = [one for one in found if one.account not in out and only in (None, one.account)]
     new = {one.key: len(one.recordings) - len(state.of([each.content for each in one.recordings])) for one in mine}
     return there, sorted(mine, key=lambda one: new[one.key]), new
 
@@ -234,7 +246,7 @@ def go(args: argparse.Namespace, state: State) -> int:
         for recorder in mine:
             run.one(recorder, listed_at)
     if args.only is None:
-        take_down(run.held, [one for one in there if (one.account, one.key) not in run.empty], tables)
+        take_down(run.held, there - run.empty, tables)
     add_photos(run.names, tables, state)
     if run.whole and args.only is None:
         state.put("round", str(number))

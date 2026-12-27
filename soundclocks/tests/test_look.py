@@ -58,7 +58,7 @@ class Rounds(unittest.TestCase):
 
 class Index(unittest.TestCase):
     def answers(self, total, *uris):
-        page = {"pageInfo": {"hasNextPage": False, "endCursor": None}, "edges": [{"node": {"uri": uri}} for uri in uris]}
+        page = {"pageInfo": {"hasNextPage": False, "endCursor": None}, "edges": [{"node": uri and {"uri": uri}} for uri in uris]}
         return [json.dumps({"data": {"x": one}}).encode() for one in ({"totalCount": total}, page)]
 
     def every(self, answers):
@@ -66,19 +66,31 @@ class Index(unittest.TestCase):
             return look.every("x", "uri")
 
     def test_that_gives_fewer_records_than_it_has_is_not_believed(self):
-        self.assertEqual(len(self.every(self.answers(2, "a", "b"))), 2)
+        self.assertEqual(len(self.every(self.answers(2, "a", "b"))[0]), 2)
         with self.assertRaises(web.Failed):
             self.every(self.answers(3, "a", "b"))
+
+    def test_that_cannot_give_one_record_stops_nothing_and_says_so(self):
+        self.assertEqual(self.every(self.answers(3, "a", None, "b")), ([{"uri": "a"}, {"uri": "b"}], 1))
+        with self.assertRaises(web.Failed):
+            self.every(self.answers(4, "a", None, "b"))
+
+    def test_that_cannot_give_a_recorder_is_asked_for_the_names_alone(self):
+        with mock.patch.object(look, "every", return_value=([{"uri": "a"}, {"uri": "b"}], 0)) as every:
+            self.assertEqual(look.standing([{"uri": "a"}], 0, "x"), {"a"})
+            every.assert_not_called()
+            self.assertEqual(look.standing([{"uri": "a"}], 1, "x"), {"a", "b"})
+            every.assert_called_once_with("x", "uri")
 
     def test_whose_one_record_lacks_a_field_still_gives_the_page(self):
         count, page = self.answers(2, "a", "b")
         said = {**json.loads(page), "errors": [{"message": "Cannot return null for non-nullable field", "path": ["x", "edges", 1, "node", "blob", "file"]}]}
-        self.assertEqual(len(self.every([count, json.dumps(said).encode()])), 2)
+        self.assertEqual(len(self.every([count, json.dumps(said).encode()])[0]), 2)
         self.assertEqual(look.recorders([recorder()], [record("one", content=None)]), [])
 
     def test_that_is_busy_is_asked_again_a_few_times(self):
         busy = [web.Failed("HTTP 400"), b'{"data":null,"errors":[{"message":"context deadline exceeded"}]}']
-        self.assertEqual(len(self.every(busy + self.answers(1, "a"))), 1)
+        self.assertEqual(len(self.every(busy + self.answers(1, "a"))[0]), 1)
         with self.assertRaises(web.Failed):
             self.every(busy * 3 + self.answers(1, "a"))
 

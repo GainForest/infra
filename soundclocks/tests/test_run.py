@@ -155,16 +155,38 @@ class Runs(unittest.TestCase):
 
 
 class TakingDown(unittest.TestCase):
-    def test_takes_down_a_recorder_that_is_gone_and_stops_at_a_great_many(self):
-        tables = FakeTables()
-        tables.up = {(DID, key): None for key in ("ridge", "gone")}
-        with contextlib.redirect_stdout(io.StringIO()):
-            run.take_down(tables.held(), [recorder("one")], tables)
-        self.assertEqual(set(tables.up), {(DID, "ridge")})
-        tables.up = {(DID, str(n)): None for n in range(30)}
-        with self.assertRaises(Refused):
-            run.take_down(tables.held(), [], tables)
-        self.assertEqual(len(tables.up), 30)
+    def left(self, held, there):
+        """What is still up of `held` once those of `there` are all there is, and what the log says."""
+        tables, log = FakeTables(), io.StringIO()
+        tables.up = dict.fromkeys(held)
+        with contextlib.redirect_stdout(log):
+            run.take_down(tables.held(), set(there), tables)
+        return set(tables.up), log.getvalue()
+
+    def test_takes_down_a_recorder_that_is_gone(self):
+        self.assertEqual(self.left([(DID, "ridge"), (DID, "gone")], [(DID, "ridge"), (DID, "new")])[0], {(DID, "ridge")})
+
+    def test_takes_down_a_large_community_that_left(self):
+        others = [(f"did:plc:{n}", "one") for n in range(98)]
+        self.assertEqual(self.left([*others, *((DID, str(n)) for n in range(19))], others)[0], set(others))
+
+    def test_leaves_all_up_and_goes_on_where_a_great_many_are_gone(self):
+        for held, there in (([(DID, str(n)) for n in range(30)], [(DID, "0")]), ([(f"did:plc:{n}", "one") for n in range(30)], [])):
+            up, log = self.left(held, there)
+            self.assertEqual(up, set(held))
+            self.assertIn("not_taken_down", log)
+
+
+class Listing(unittest.TestCase):
+    def test_keeps_up_what_the_index_could_not_give(self):
+        deployment = lambda key: {"uri": f"at://{DID}/app.gainforest.ac.deployment/{key}", "name": key, "decimalLatitude": None, "decimalLongitude": None}
+        state = State(":memory:")
+        self.addCleanup(state.db.close)
+        for unnamed, unread, there in ((0, 0, set()), (0, 1, {(DID, "ridge")}), (1, 0, {(DID, "ridge"), (DID, "torn")})):
+            names = [deployment("ridge"), deployment("torn")]
+            answers = [([deployment("ridge")], unnamed), ([], unread), (names, 0)]
+            with mock.patch.object(run.look, "every", side_effect=answers), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(run.listed(state, set(), None)[0], there)
 
 
 class Photographs(unittest.TestCase):

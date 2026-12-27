@@ -27,16 +27,23 @@ def table(path: pathlib.Path) -> list[dict[str, str]]:
 
 
 def write(name: str, about: str, species: dict[str, tuple[str, set[str]]]) -> None:
+    if not species:
+        raise SystemExit(f"{name}: no species in the download, so the list stays as it was")
     lines = [f"# {line}" for line in about.splitlines()]
     lines += ["\t".join((latin, english, "; ".join(sorted(others - {latin})))).rstrip() for latin, (english, others) in sorted(species.items())]
     (OUT / name).write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(name, len(species))
 
 
+def species_of(genus: str, species: str) -> list[str]:
+    """The names a row stands for. Species+ has a few with the genus twice, as "Antigone" and "antigone canadensis": either word may be meant, so both count."""
+    return [f"{genus} {word}" for word in species.split()] if species.startswith(f"{genus.lower()} ") else [f"{genus} {species}"]
+
+
 def appendix(path: pathlib.Path, order: str = "") -> dict[str, tuple[str, set[str]]]:
     """The animals, or those of one order. A species of which one subspecies or one country's population is listed counts whole: its sound does not tell them apart."""
     with path.open(encoding="utf-8-sig") as lines:
-        return {f"{row['Genus']} {row['Species']}": ("", set()) for row in csv.DictReader(lines) if row["Kingdom"] == "Animalia" and row["Species"] and order in ("", row["Order"])}
+        return {name: ("", set()) for row in csv.DictReader(lines) if row["Kingdom"] == "Animalia" and row["Species"] and order in ("", row["Order"]) for name in species_of(row["Genus"], row["Species"])}
 
 
 def much_traded(row: dict[str, str]) -> bool:

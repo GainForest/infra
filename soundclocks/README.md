@@ -15,6 +15,8 @@ GainForest's own tables, which gainforest-app reads while its setting
    00:00 UTC. If that round is done already, the run ends there.
 2. Lists every recorder and recording from the public index, not only those
    entered in the round. If the index gives fewer than it says it has, the run stops.
+   A record it has and cannot give, as anyone can write a broken one, stops nothing:
+   the log says `unread`, and no recorder that is still there is taken down.
 3. For each recorder, those with the least new sound first, it works out the
    recordings it has not worked out before:
    - fetches the original from the app, and nothing from any other address;
@@ -25,8 +27,9 @@ GainForest's own tables, which gainforest-app reads while its setting
    - drops every species that may not be shown (below), before anything is written.
 4. Publishes the recorder's soundclock whole, in one transaction, with the
    species BirdNET's location model expects where the recorder stands.
-5. Takes down the soundclock of a recorder that was deleted. If it would take
-   down more than a tenth of them, it stops instead.
+5. Takes down the soundclock of a recorder that was deleted, and all of a community
+   that left. If more than a tenth are gone in any other way, it takes that for a fault
+   of the index: all stay up, and the log says `not_taken_down`.
 6. Looks up a photograph under CC0 or CC BY on iNaturalist for each species that has none.
 
 A recorder nobody gave a position gets a soundclock without species: neither
@@ -50,7 +53,7 @@ everything is worked out again.
 
 ## Species that are left out
 
-`soundclocks/may-show.json` lists the names that may be shown: 7,887 of the 11,725
+`soundclocks/may-show.json` lists the names that may be shown: 7,886 of the 11,725
 the model knows. Page and tables say nothing of any other. A name has to pass both:
 
 1. **Not at risk.** The IUCN Red List (July 2026) has it as Least Concern under the
@@ -58,7 +61,7 @@ the model knows. Page and tables say nothing of any other. A name has to pass bo
    threatened, near threatened, extinct or data deficient, and any name the Red List
    does not know.
 2. **Not sought by trappers.** The page says where the recorder stands, and a common
-   bird can be worth a lot in a cage. So these are left out too, 887 names:
+   bird can be worth a lot in a cage. So these are left out too, 888 names:
 
 | Left out | From |
 | --- | --- |
@@ -81,14 +84,14 @@ It is a list of what may be shown, so a species nobody thought of stays out by
 itself, in every country. To renew it, about once a year:
 
 ```sh
-curl -LO https://hosted-datasets.gbif.org/datasets/iucn/iucn-latest.zip && unzip iucn-latest.zip -d iucn
+curl -fLO https://hosted-datasets.gbif.org/datasets/iucn/iucn-latest.zip && unzip iucn-latest.zip -d iucn
 mkdir -p trade && pip install openpyxl
-curl -L -o trade/appendix-1.csv 'https://www.speciesplus.net/species/exports/download?data_type=Listings&filters%5Bdesignation%5D=cites&filters%5Bappendices%5D%5B%5D=I'
-curl -L -o trade/appendix-2.csv 'https://www.speciesplus.net/species/exports/download?data_type=Listings&filters%5Bdesignation%5D=cites&filters%5Bappendices%5D%5B%5D=II'
-curl -L -A Mozilla/5.0 -o trade/songbirds.xlsx https://ars.els-cdn.com/content/image/1-s2.0-S2352340921003772-mmc1.xlsx
-curl -L -A Mozilla/5.0 -o trade/synonyms.xlsx https://ars.els-cdn.com/content/image/1-s2.0-S2352340921003772-mmc3.xlsx
+curl -fL -o trade/appendix-1.csv 'https://www.speciesplus.net/species/exports/download?data_type=Listings&filters%5Bdesignation%5D=cites&filters%5Bappendices%5D%5B%5D=I'
+curl -fL -o trade/appendix-2.csv 'https://www.speciesplus.net/species/exports/download?data_type=Listings&filters%5Bdesignation%5D=cites&filters%5Bappendices%5D%5B%5D=II'
+curl -fL -A Mozilla/5.0 -o trade/songbirds.xlsx https://ars.els-cdn.com/content/image/1-s2.0-S2352340921003772-mmc1.xlsx
+curl -fL -A Mozilla/5.0 -o trade/synonyms.xlsx https://ars.els-cdn.com/content/image/1-s2.0-S2352340921003772-mmc3.xlsx
 # cites.org refuses curl, so this is the Internet Archive's copy of the file.
-curl -L -o trade/long-list.xlsx 'https://web.archive.org/web/20251224182223id_/https://cites.org/sites/default/files/common/docs/meeting_info/songbirds/Supplementary%20material%20S1%20Table%20of%20priority%20songbirds.xlsx'
+curl -fL -o trade/long-list.xlsx 'https://web.archive.org/web/20251224182223id_/https://cites.org/sites/default/files/common/docs/meeting_info/songbirds/Supplementary%20material%20S1%20Table%20of%20priority%20songbirds.xlsx'
 python soundclocks/lists.py trade                # writes four of the lists
 python soundclocks/may_show.py iucn labels.txt   # labels.txt: the model's species list, one a line
 ```
@@ -152,5 +155,6 @@ It costs nothing but the power: R2 charges nothing for what is fetched.
 ## Log
 
 One JSON object a line in `logs/soundclocks.log`: `listed`, `worked`, `published`,
-`waits` (recordings that could not be fetched), `left_out`, `taken_down`, `done`.
+`waits` (recordings that could not be fetched), `left_out`, `taken_down`,
+`not_taken_down`, `unread`, `done`.
 It names accounts and recorders, never a species. The exit code is 1 when something is left for the next run.

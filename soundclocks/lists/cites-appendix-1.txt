@@ -88,7 +88,8 @@ Anodorhynchus glaucus
 Anodorhynchus hyacinthinus
 Anodorhynchus leari
 Anoxypristis cuspidata
-Antigone antigone canadensis
+Antigone antigone
+Antigone canadensis
 Antigone vipio
 Antilocapra americana
 Aonyx capensis

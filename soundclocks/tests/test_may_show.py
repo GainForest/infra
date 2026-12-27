@@ -1,6 +1,8 @@
+import json
 import pathlib
 import tempfile
 import unittest
+from unittest import mock
 
 from soundclocks import lists, may_show
 
@@ -59,6 +61,23 @@ class MuchTraded(unittest.TestCase):
             self.assertTrue(lists.much_traded(row), row)
         for row in (self.row("UG", at_home="moderate"), self.row(at_home="low"), self.row(at_home="moderate", source="captive"), self.row("UG", at_home="low", seized="yes")):
             self.assertFalse(lists.much_traded(row), row)
+
+
+class Appendix(unittest.TestCase):
+    def test_knows_a_species_whose_genus_is_written_twice(self):
+        self.assertEqual(lists.species_of("Antigone", "antigone canadensis"), ["Antigone antigone", "Antigone canadensis"])
+        self.assertEqual(lists.species_of("Antigone", "vipio"), ["Antigone vipio"])
+
+    def test_may_not_be_shown(self):
+        named = json.loads(pathlib.Path(may_show.__file__).with_name("may-show.json").read_text(encoding="utf-8"))["names"]
+        on = {may_show.binomial(line) for line in (may_show.LISTS / "cites-appendix-1.txt").read_text(encoding="utf-8").splitlines() if not line.startswith("#")}
+        self.assertEqual([name for name in named if may_show.binomial(name) in on], [])
+
+    def test_an_empty_download_leaves_the_list_as_it_was(self):
+        with tempfile.TemporaryDirectory() as made, mock.patch.object(lists, "OUT", pathlib.Path(made)):
+            with self.assertRaises(SystemExit):
+                lists.write("one.txt", "", {})
+            self.assertEqual(list(pathlib.Path(made).iterdir()), [])
 
 
 class OtherNames(unittest.TestCase):

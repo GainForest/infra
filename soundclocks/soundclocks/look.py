@@ -66,22 +66,35 @@ def page_of(question: dict, tries: int = 6) -> dict:
     raise web.Failed(f"the index: {why}")
 
 
-def every(kind: str, fields: str) -> list[dict]:
-    """Every record of a kind. Fails when the index gives fewer than it says it has, so nothing is taken for deleted."""
+def every(kind: str, fields: str) -> tuple[list[dict], int]:
+    """Every record of a kind, and how many the index has and cannot give: a record that lacks a field it must have comes as
+    nothing. Anyone can write one, so it stops no run, and it is not taken for deleted either. Fails when the index gives
+    fewer than it says it has."""
     # Asked once: counting them all takes the index longer than a page does.
     total = page_of({"query": "{x:%s(first:1){totalCount}}" % kind})["totalCount"]
     query = "query($after:String){x:%s(first:1000,after:$after){pageInfo{hasNextPage endCursor} edges{node{%s}}}}" % (kind, fields)
     found: dict[str, dict] = {}
-    after = None
+    unread, after = 0, None
     while True:
         page = page_of({"query": query, "variables": {"after": after}})
-        found.update((edge["node"]["uri"], edge["node"]) for edge in page["edges"] if edge["node"])
+        nodes = [(edge or {}).get("node") for edge in page["edges"]]
+        found.update((node["uri"], node) for node in nodes if node)
+        unread += sum(not node for node in nodes)
         if not page["pageInfo"]["hasNextPage"]:
             # One deleted while the pages are read stops the run too: the next, an hour later, reads them again.
-            if len(found) < total:
-                raise web.Failed(f"the index gave {len(found)} of {total} {kind}")
-            return list(found.values())
+            if len(found) + unread < total:
+                raise web.Failed(f"the index gave {len(found) + unread} of {total} {kind}")
+            return list(found.values()), unread
         after = page["pageInfo"]["endCursor"]
+
+
+def standing(records: list[dict], unread: int, kind: str) -> set[str]:
+    """The addresses of every record of a kind there is, also of those the index could not give whole."""
+    if unread:
+        records, still = every(kind, "uri")
+        if still:
+            raise web.Failed(f"the index has {still} {kind} it cannot even name")
+    return {row["uri"] for row in records}
 
 
 def spot_of(row: dict) -> tuple[float, float] | None:
