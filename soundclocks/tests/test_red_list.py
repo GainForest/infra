@@ -21,6 +21,8 @@ RED_LIST = [
     ("12", "Otus alter", "STRIGIFORMES", "", "Endangered", "African Fish Eagle Owl"),
     ("13", "Otus vetus", "STRIGIFORMES", "", "near threatened", "Old Owl"),
     ("14", "Otus alter", "STRIGIFORMES", "3", "", ""),
+    ("15", "Avis divisa", "STRIGIFORMES", "3", "", ""),
+    ("16", "Avis divisa", "STRIGIFORMES", "12", "", ""),
 ]
 
 
@@ -61,12 +63,21 @@ class Judged(unittest.TestCase):
 
     def test_goes_by_the_name_the_red_list_uses_itself_before_a_synonym_and_by_the_english_one_last(self):
         self.assertEqual(self.status("Otus alter_African Fish Eagle"), "EN")
-        self.assertEqual(self.status("Novus nominatus_White-rumped Shama"), "LC")
-        # Two species there have this English name, and neither the scientific one: the most at risk, so that it is not said to be safer.
-        self.assertEqual(self.status("Novus nominatus_African Fish Eagle Owl"), "EN")
+        self.assertEqual(self.status("Novus malabaricus_White-rumped Shama"), "LC")
 
-    def test_knows_what_is_no_wildlife_species(self):
-        self.assertEqual([red_list.is_species(label) for label in ("Siren_Siren", "Gun_Gun", "Homo sapiens_Human", "", "Ara macao_Scarlet Macaw")], [False, False, False, False, True])
+    def test_does_not_guess_where_a_name_may_stand_for_another_species_or_for_two(self):
+        # Only the English name fits: another animal may have the same one.
+        self.assertEqual(self.status("Novus nominatus_White-rumped Shama"), "unclear")
+        # Two species of two categories have this scientific name as an old one of theirs.
+        self.assertEqual(self.status("Avis divisa_Nobody's Bird"), "unclear")
+
+    def test_goes_by_what_was_looked_up_by_hand(self):
+        with mock.patch.dict(red_list.SAME, {"novus nominatus": "ocyceros griseus", "novus alter": None}):
+            self.assertEqual(self.status("Novus nominatus_White-rumped Shama"), "VU")
+            self.assertEqual(self.status("Novus alter_White-rumped Shama"), "none")
+
+    def test_knows_what_is_no_wild_animal(self):
+        self.assertEqual([red_list.is_species(label) for label in ("Siren_Siren", "Gun_Gun", "Homo sapiens_Human", "Canis familiaris_Domestic Dog", "", "Canis lupus_Grey Wolf")], [False, False, False, False, False, True])
 
     def test_knows_a_species_on_a_list_by_any_of_its_names_and_every_parrot(self):
         why = lambda label: red_list.sought_by(*label.split("_"), *self.known[1:], self.sought)
@@ -74,8 +85,8 @@ class Judged(unittest.TestCase):
             self.assertEqual(why(label), "sold", label)
         self.assertEqual((why("Ara macao_Scarlet Macaw"), why("Ocyceros griseus_Malabar Grey Hornbill")), ("a parrot", None))
 
-    def test_gives_a_name_with_two_labels_the_status_most_at_risk(self):
-        self.assertEqual(red_list.listed({"Avis prima_One": "NT", "Avis prima_Other": "LC", "Avis altera_One": "none"}), {"Avis prima": "NT", "Avis altera": "none"})
+    def test_does_not_choose_between_two_labels_of_one_name(self):
+        self.assertEqual(red_list.listed({"Avis prima_One": "NT", "Avis prima_Other": "LC", "Avis altera_One": "none"}), {"Avis prima": "unclear", "Avis altera": "none"})
 
     def test_says_which_red_list_it_is(self):
         self.assertEqual(red_list.edition(self.folder), {"version": "2026-1", "read": "2026-07-28"})

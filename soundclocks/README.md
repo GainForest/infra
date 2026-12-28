@@ -54,32 +54,38 @@ everything is worked out again.
 
 ## Every species, with its status
 
-Every animal species the computer names is shown, with what the IUCN Red List (version
+Every wild animal species the computer names is shown, with what the IUCN Red List (version
 2026-1) says of it. None is left out for its status, or because trappers or poachers are
 after it. So the names of threatened and traded species are public, beside recorders whose
 positions are public. David decided that on 28 December 2026.
 
-`soundclocks/red-list.json` has the status of the 11,711 species the model knows:
+`soundclocks/red-list.json` has the status of the 11,704 wild species the model knows:
 
 | Status | Species | On the page |
 | --- | --- | --- |
-| Least Concern | 8,833 | the name alone |
-| Near Threatened | 829 | with the status |
-| Vulnerable, Endangered, Critically Endangered | 614, 360, 142 | with the status, where the model gave a score of 0.8 or more at least once at that recorder. Below that it is not named there |
+| Least Concern | 8,821 | the name alone |
+| Near Threatened | 826 | with the status, at any score. To ask 0.8 of these too, add `"NT"` to `THREATENED` in `soundclocks/listen.py` |
+| Vulnerable, Endangered, Critically Endangered | 614, 358, 142 | with the status, where the model gave a score of 0.8 or more at least once at that recorder. Below that it is not named there |
 | Extinct in the Wild, Extinct | 4, 1 | the same |
 | Data Deficient | 15 | with the status |
-| Not on the Red List | 913 | with those words, never as of Least Concern |
+| Not on the Red List | 908 | with those words, never as of Least Concern |
+| Not clearly assessed | 15 | the same: the Red List and the model do not mean the same species by the name |
 
-Not named, as that is about no wildlife species: humans, and the model's 13 other sounds,
-such as an engine or a siren. Nor is a species that BirdNET's location model does not
+Not named, as they are no wild animals: humans, dogs, cats, sheep, cattle, goats, donkeys
+and horses, and the model's 13 other sounds, such as an engine or a siren. The model has no
+farm chicken: a cock may be named Red Junglefowl, which is wild in Asia. Nor is a species that BirdNET's location model does not
 expect where the recorder stands, or any while nobody said where that is.
 
 The model and the Red List do not always agree on a name. The status is that of the
-scientific name the Red List uses itself, else of a synonym, else of the English name.
+scientific name the Red List uses itself, else of a synonym, else of the English name if
+the second word of the scientific one fits too. Nothing is guessed beyond that. Where a name
+stands for species of more than one category, or only the English name fits, as after a
+species was split, it is `unclear`. Eight such names were looked up by hand: `SAME` in
+`soundclocks/red_list.py`.
 
 The status goes out with each guess, as the fifth thing after the names, the score and
 the second: `{"status": "VU", "version": "2026-1", "read": "2026-07-28"}`, with `none` for
-what is not on the Red List, and nothing for Least Concern. The database needs no change
+what is not on the Red List, `unclear` for what is not clearly assessed, and nothing for Least Concern. The database needs no change
 for it. gainforest-app has to know it before this job publishes it: an older app shows no
 species on a soundclock that has one.
 

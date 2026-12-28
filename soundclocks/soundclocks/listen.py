@@ -9,10 +9,10 @@ HUMAN = "Homo sapiens_Human"
 VOICE = 0.01
 #: How likely a species has to be at a place, in any week of the year, to be named there.
 LIKELY = 0.03
-#: What the Red List says of every species the model knows (red_list.py). What is not in it is no wildlife species, and never named.
+#: What the Red List says of every species the model knows (red_list.py). What is not in it is no wild animal, and never named.
 LIST = json.loads(pathlib.Path(__file__).with_name("red-list.json").read_text(encoding="utf-8"))
 SPECIES: dict[str, str] = LIST["species"]
-#: A species in one of these is named at a recorder only where the model was this sure of it there at least once.
+#: To ask the same of Near Threatened, add "NT". A species in one of these is named at a recorder only where the model was this sure of it there at least once.
 THREATENED = frozenset({"VU", "EN", "CR", "EW", "EX"})
 SURE = 0.8
 

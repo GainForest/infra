@@ -2,13 +2,14 @@
 
     python red_list.py <folder of the unpacked checklist> <the model's labels, one a line>   writes red-list.json
 
-Every animal species is shown with its status, whatever it is (David, 28 December 2026). It is made from every name the model
+Every wild animal species is shown with its status, whatever it is (David, 28 December 2026). It is made from every name the model
 knows, all over the world, so it says nothing about any community. The checklist is IUCN's own on GBIF (CC BY 4.0),
 https://hosted-datasets.gbif.org/datasets/iucn/iucn-latest.zip.
 
 Species get new names and are split, so the two do not always agree on a name. What the Red List says is looked up under the
-scientific name it uses itself, else as a synonym, else under the English name. A species found under none of them is "none":
-not on the Red List, which is never the same as of least concern.
+scientific name it uses itself, else as a synonym, else under the English name if the second word of the scientific one also
+fits. A species found under none of them is "none", not on the Red List. Nothing is guessed: where a name stands for species of
+more than one category, or only the English name fits, it is "unclear". Neither is ever said to be of least concern.
 
 Parrots and the species in lists/ are shown like any other. red-list.json only says which they are, for hold_back.py.
 """
@@ -21,13 +22,25 @@ import sys
 KINGDOM = "ANIMALIA"
 PARROTS = "PSITTACIFORMES"
 LISTS = pathlib.Path(__file__).parent.with_name("lists")
-LEAST_CONCERN, NOT_LISTED = "LC", "none"
-#: The Red List's categories by its own short names, the most at risk last. Those of before 2001 count as it counts them itself.
+LEAST_CONCERN, NOT_LISTED, UNCLEAR = "LC", "none", "unclear"
+#: Looked up by hand, 28 December 2026, as only the English name fits: the name the Red List has the same species under. None for
+#: two cicadas, which it does not have: a fish there has the same English name.
+SAME = {
+    "anarhynchus nivosus": "charadrius nivosus",
+    "apteryx maxima": "apteryx haastii",
+    "glaucestrilda caerulescens": "glaucestrilda coerulescens",
+    "hoplobatrachus chinensis": "hoplobatrachus rugulosus",
+    "microtarsus melanocephalos": "brachypodius atriceps",
+    "psaltoda harrisii": None,
+    "psaltoda plaga": None,
+    "stilpnia cyanoptera": "tangara argentea",
+}
+#: The Red List's categories by its own short names. Those of before 2001 count as it counts them itself.
 SHORT = {"Least Concern": LEAST_CONCERN, "least concern": LEAST_CONCERN, "Data Deficient": "DD", "Near Threatened": "NT", "near threatened": "NT", "conservation dependent": "NT",
          "Vulnerable": "VU", "Endangered": "EN", "Critically Endangered": "CR", "Extinct in the Wild": "EW", "Extinct": "EX"}
-WORST = [*dict.fromkeys(SHORT.values())]
-#: In the model's list, and no wildlife. What has one word for a name is no species either: a gun, an engine, a siren.
-HUMAN = "Homo sapiens"
+#: In the model's list, and no wild animals: people, dogs, cats, sheep, cattle, goats, donkeys and horses. It has no farm chicken: a
+#: cock may be taken for the wild Red Junglefowl. What has one word for a name is no species either: a gun, an engine, a siren.
+NOT_WILD = {"Homo sapiens", "Canis familiaris", "Felis catus", "Ovis aries", "Bos taurus", "Capra hircus", "Equus asinus", "Equus caballus"}
 
 
 def plain(name: str) -> str:
@@ -46,7 +59,7 @@ def binomial(name: str) -> str:
 
 def red_list(folder: pathlib.Path):
     """What the Red List has under each scientific name it uses itself, each scientific name with the synonyms, and each English
-    name: species' numbers there. And of each number the category, and whether it is a parrot."""
+    name: species' numbers there. And of each number the category, whether it is a parrot, and its scientific name."""
     status = {row[0]: row[5] for row in rows(folder / "distribution.txt") if row[2] == "Global"}
     own, latin, english, animals = collections.defaultdict(set), collections.defaultdict(set), collections.defaultdict(set), {}
     for row in rows(folder / "taxon.txt"):
@@ -55,11 +68,12 @@ def red_list(folder: pathlib.Path):
         number = row[13] or row[0]
         if number not in status:
             continue
-        animals[number] = (status[number], row[5] == PARROTS or animals.get(number, ("", False))[1])
-        words = f"{row[7]} {row[8]}" if row[8] else " ".join(row[1].split()[:2])
-        latin[words.lower()].add(number)
+        words = (f"{row[7]} {row[8]}" if row[8] else " ".join(row[1].split()[:2])).lower()
+        before = animals.get(number, ("", False, ""))
+        animals[number] = (status[number], row[5] == PARROTS or before[1], words if row[12] == "accepted" else before[2])
+        latin[words].add(number)
         if row[12] == "accepted":
-            own[words.lower()].add(number)
+            own[words].add(number)
     for row in rows(folder / "vernacularname.txt"):
         if row[1] == "eng" and row[0] in animals:
             english[plain(row[2])].add(row[0])
@@ -90,17 +104,24 @@ class Sought:
 
 def is_species(label: str) -> bool:
     scientific = label.partition("_")[0]
-    return " " in scientific and scientific != HUMAN
+    return " " in scientific and scientific not in NOT_WILD
 
 
 def status_of(scientific: str, name: str, own, latin, english, animals) -> str:
-    """The short name of the category the Red List has for a species, or `none`."""
-    for numbers in (own.get(binomial(scientific)), latin.get(binomial(scientific)), english.get(plain(name))):
-        found = {SHORT[animals[number][0]] for number in numbers or ()}
-        if len(found) == 1:
-            return found.pop()
-    # No name of it stands for one species there. The most at risk of them, so that none is said to be safer than it may be.
-    return max(found, key=WORST.index) if found else NOT_LISTED
+    """The short name of the category the Red List has for a species, or `none`, or `unclear`."""
+    words = binomial(scientific)
+    if words in SAME:
+        words = SAME[words]
+        if words is None:
+            return NOT_LISTED
+    numbers = own.get(words) or latin.get(words)
+    if not numbers:
+        numbers = english.get(plain(name), set())
+        # A species that was only moved keeps its second word, give or take an ending. Any other may be a split one, or another animal.
+        if not all(animals[number][2].partition(" ")[2][:3] == words.partition(" ")[2][:3] for number in numbers):
+            return UNCLEAR
+    found = {SHORT[animals[number][0]] for number in numbers}
+    return NOT_LISTED if not found else found.pop() if len(found) == 1 else UNCLEAR
 
 
 def sought_by(scientific: str, name: str, latin, english, animals, sought: Sought) -> str | None:
@@ -121,11 +142,11 @@ def edition(folder: pathlib.Path) -> dict[str, str]:
 
 
 def listed(statuses: dict[str, str]) -> dict[str, str]:
-    """Each scientific name with its status, out of the labels'. Of one with two labels, the most at risk."""
+    """Each scientific name with its status, out of the labels'. One whose two labels say different things is unclear."""
     found: dict[str, str] = {}
     for label, status in sorted(statuses.items()):
         latin = label.partition("_")[0]
-        found[latin] = max(status, found.get(latin, status), key=[NOT_LISTED, *WORST].index)
+        found[latin] = status if found.get(latin, status) == status else UNCLEAR
     return found
 
 
