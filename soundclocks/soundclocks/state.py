@@ -1,5 +1,7 @@
 """What this machine worked out, so that no recording is worked out twice however often the job stops (Once, in gainforest-app's
-spec/Soundclock.tla). One SQLite file. A name that may not be shown is never written to it."""
+spec/Soundclock.tla). One SQLite file, on this machine alone. It holds every species the model named, also those that are
+never published, so that a changed list is a matter of publishing again. The first version of the job wrote only
+what could be shown then: `whole` tells the two apart, and fill-in.py adds what is missing."""
 import dataclasses
 import json
 import pathlib
@@ -31,6 +33,7 @@ class State:
             """
             pragma journal_mode = wal;
             create table if not exists settled (content text, pipeline text, loudness text, rate integer, voice integer, heard text, why text, primary key (content, pipeline));
+            create table if not exists whole (content text, pipeline text, primary key (content, pipeline));
             create table if not exists misses (content text, pipeline text, day text, primary key (content, pipeline, day));
             create table if not exists published (account text, recorder text, digest text, primary key (account, recorder));
             create table if not exists kept (name text primary key, value text);
@@ -42,6 +45,11 @@ class State:
             for content, one in found.items():
                 loudness = None if one.loudness is None else json.dumps(one.loudness)
                 self.db.execute("insert or replace into settled values (?, ?, ?, ?, ?, ?, ?)", (content, PIPELINE, loudness, one.rate, int(one.voice), json.dumps(one.heard), one.why))
+                self.db.execute("insert or ignore into whole values (?, ?)", (content, PIPELINE))
+
+    def whole(self, content: str) -> bool:
+        """Whether every species the model named in a recording was kept."""
+        return self.db.execute("select 1 from whole where content = ? and pipeline = ?", (content, PIPELINE)).fetchone() is not None
 
     def of(self, contents) -> dict[str, Settled]:
         found = {}

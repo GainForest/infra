@@ -23,10 +23,11 @@ It has run on **bumi-1** since 28 December 2026, in `~/Services/soundclocks`.
    - works out how loud five bands of pitch were, with the same numbers as the
      app's own "PMN" (`soundclocks/sound.py`);
    - has BirdNET 3.0 listen, and keeps what it named with a score of 0.5 or more,
-     and whether there may be a voice (any score of 0.01 or more);
-   - drops every species that may not be shown (below), before anything is written.
+     and whether there may be a voice (any score of 0.01 or more). All of it stays in
+     `state/`, on this machine, also what may not be shown.
 4. Publishes the recorder's soundclock whole, in one transaction, with the
-   species BirdNET's location model expects where the recorder stands.
+   species BirdNET's location model expects where the recorder stands, without those
+   that may not be shown (below).
 5. Takes down the soundclock of a recorder that was deleted, and all of a community
    that left. If more than a tenth are gone in any other way, it takes that for a fault
    of the index: all stay up, and the log says `not_taken_down`.
@@ -51,17 +52,30 @@ The rules are modelled in gainforest-app, `spec/Soundclock.tla`. Changing what i
 worked out means changing `PIPELINE` in `soundclocks/state.py`, after which
 everything is worked out again.
 
-## Species that are left out
+## Species at risk, and those that are left out
 
-`soundclocks/may-show.json` lists the names that may be shown: 7,886 of the 11,725
-the model knows. Page and tables say nothing of any other. A name has to pass both:
+`soundclocks/may-show.json` lists the names that may be shown: 9,445 of the 11,725
+the model knows. Page and tables say nothing of any other. Two rules decide:
 
-1. **Not at risk.** The IUCN Red List (July 2026) has it as Least Concern under the
-   scientific name, as a synonym and under the English name. That leaves out what is
-   threatened, near threatened, extinct or data deficient, and any name the Red List
-   does not know.
-2. **Not sought by trappers.** The page says where the recorder stands, and a common
-   bird can be worth a lot in a cage. So these are left out too, 888 names:
+**1. What the IUCN Red List says** (version 2026-1). A name needs one category: the
+same under the scientific name, as a synonym and under the English name.
+
+| Category | Names | On the page |
+| --- | --- | --- |
+| Least Concern | 7,886 | shown |
+| Near Threatened | 721 | shown, with the category |
+| Vulnerable, Endangered, Critically Endangered | 486, 262, 90 | shown, with the category, where the model gave a score of 0.8 or more at least once at that recorder. Below that it is left out there |
+| Data Deficient, extinct, not on the Red List, more than one category, no species at all | 1,046 | left out |
+
+The category goes out with each guess, as the fifth thing after the names, the score and
+the second: `{"status": "VU", "version": "2026-1", "read": "2026-07-28"}`. The database
+needs no change for it. gainforest-app has to know it before this job publishes it: an
+older app shows no species on a soundclock that has one.
+
+**2. Whether trappers or poachers are after it.** The page says where the recorder
+stands, and a bird can be worth a lot in a cage. So these are left out whatever their
+category, 1,234 names. The rule is `sought_by` in `soundclocks/may_show.py`, and nothing else has to
+change for another one:
 
 | Left out | From |
 | --- | --- |
@@ -77,8 +91,9 @@ The lists are in `lists/`. One name in common is enough, since species get new n
 and a subspecies that is sold counts too, since a newer list may have it as a species.
 Of a species with one subspecies or population on a list, the whole species stays out.
 
-**Still shown:** the rest of CITES Appendix II, such as owls, birds of prey and
-hummingbirds, and songbirds that are sold in low numbers only.
+**Still shown:** the rest of CITES Appendix II, such as owls, birds of prey,
+hummingbirds and most hornbills, and songbirds that are sold in low numbers only. Of the
+species at risk that are shown, 204 are on Appendix II.
 
 It is a list of what may be shown, so a species nobody thought of stays out by
 itself, in every country. To renew it, about once a year:
@@ -94,13 +109,30 @@ curl -fL -A Mozilla/5.0 -o trade/synonyms.xlsx https://ars.els-cdn.com/content/i
 # cites.org refuses curl, so this is the Internet Archive's copy of the file.
 curl -fL -o trade/long-list.xlsx 'https://web.archive.org/web/20251224182223id_/https://cites.org/sites/default/files/common/docs/meeting_info/songbirds/Supplementary%20material%20S1%20Table%20of%20priority%20songbirds.xlsx'
 .venv/bin/python soundclocks/lists.py trade                # writes four of the lists
-.venv/bin/python soundclocks/may_show.py iucn labels.txt   # labels.txt: the model's species list, one a line
+.venv/bin/python soundclocks/may_show.py iucn labels.txt   # labels.txt: the model's species list, one a line. The version comes from the checklist
 ```
 
 `songbirds-asia-2025.txt` and `songbirds-brazil-2023.txt` are typed over from the
 pages above: look there for changes. Change the dates in `lists.py` too.
 
-A name taken off the list leaves every soundclock on the next run (`--now`).
+The checklist comes some weeks after the Red List itself: on 28 December 2026 it was still
+2026-1, while iucnredlist.org had 2026-2 since 3 December. Showing categories is allowed
+([terms](https://www.iucnredlist.org/terms/terms-of-use), section 3), with the source and
+its version beside them (section 6), and IUCN asks to use its newest version (section 7).
+
+**A changed list or category** reaches every soundclock with the next run (`--now`), and
+nothing is listened to again: `state/` has every name the model gave. For what the
+first version of this job listened to, which kept only what could be shown then, that takes
+`fill-in.py`, once:
+
+```sh
+set -a; . ./job.env; set +a
+.venv/bin/python fill-in.py            # from the lab's earlier run, in earlier/out: no listening
+.venv/bin/python fill-in.py --listen   # listens once more to those that run did not have
+.venv/bin/python -m soundclocks.run --now
+```
+
+Until then those recordings lack the species at risk, and nothing else of them changes.
 
 ## Setup
 

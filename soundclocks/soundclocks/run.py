@@ -87,15 +87,16 @@ def work(todo: list[Recording], state: State, ear, threads: int) -> None:
 
 
 def soundclock(recorder: Recorder, settled: dict[str, Settled], number: int, listed_at: str, ear, zone_of) -> tuple[dict, list[dict]] | None:
-    """What is published of a recorder, or None where none of its recordings can be drawn. Where nobody said where it stands
-    nothing is named: neither its time zone nor which species are likely there is known."""
+    """A recorder's recordings, or None where none of them can be drawn, each with every species named in it that is likely
+    there: `listen.told` has which of them are published. Where nobody said where it stands nothing is named: neither its
+    time zone nor which species are likely there is known."""
     kept = [(one, settled[one.content]) for one in recorder.recordings if settled[one.content].loudness]
     if not kept:
         return None
     spot = recorder.spot
 
     def names(came: Settled) -> list[list]:
-        return [[*label.split("_", 1), score, second] for label, score, second in came.heard if listen.may_show(label) and ear.lives_near(spot, label)]
+        return [[*label.split("_", 1), score, second] for label, score, second in came.heard if ear.lives_near(spot, label)]
 
     rows = [
         {"recording": one.key, "file": one.file, "day": one.day, "minute": one.minute, "loudness": list(came.loudness), "voice": came.voice, "named": names(came) if spot else None}
@@ -165,7 +166,7 @@ class Run:
         if at not in self.held or not any(account == recorder.account for account, _ in self.torn):
             return []
         kept = [row for row in self.tables.recordings(*at) if (recorder.account, row["recording"]) in self.torn]
-        return [{**row, "named": [name for name in row["named"] or [] if listen.may_show(f"{name[0]}_")] if recorder.spot else None} for row in kept]
+        return kept if recorder.spot else [{**row, "named": None} for row in kept]
 
     def one(self, recorder: Recorder, listed_at: str) -> None:
         contents = [one.content for one in recorder.recordings]
@@ -185,7 +186,7 @@ class Run:
         if made is None:
             self.empty.add((recorder.account, recorder.key))
             return say("nothing_to_draw", **at)
-        head, rows = made[0], made[1] + torn
+        head, rows = made[0], listen.told(made[1] + torn)
         self.names |= {name[0] for row in rows for name in row["named"] or []}
         digest = digest_of(head, rows)
         if (recorder.account, recorder.key) in self.held and self.state.digest(recorder.account, recorder.key) == digest:

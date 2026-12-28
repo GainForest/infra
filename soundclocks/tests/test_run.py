@@ -12,7 +12,8 @@ from soundclocks.state import MOST_DAYS, State
 from soundclocks.tables import LeftOut, Refused
 
 DID = "did:plc:madeupforest"
-BIRD, AT_RISK, FAR = "Pycnonotus barbatus_Common Bulbul", "Psittacus erithacus_Grey Parrot", "Turdus merula_Eurasian Blackbird"
+BIRD, SOUGHT, FAR = "Pycnonotus barbatus_Common Bulbul", "Psittacus erithacus_Grey Parrot", "Turdus merula_Eurasian Blackbird"
+HORNBILL = "Ocyceros griseus_Malabar Grey Hornbill"
 
 
 def recording(key: str) -> Recording:
@@ -168,10 +169,27 @@ class Runs(unittest.TestCase):
         self.assertEqual(self.shown(), ["one"])
         self.assertEqual(self.go(recorder("short")).empty, {(DID, "ridge")})
 
-    def test_drop_a_name_that_may_no_longer_be_shown(self):
-        with mock.patch.object(self.ear, "hear", return_value=[(False, ((AT_RISK, 0.9, 0.0), (BIRD, 0.9, 0.0)))]):
+    def names(self):
+        return [[name[1] for name in row["named"]] for row in self.tables.up[(DID, "ridge")][1]]
+
+    def test_take_in_a_changed_list_without_listening_again(self):
+        with mock.patch.object(self.ear, "hear", return_value=[(False, ((BIRD, 0.9, 0.0), (SOUGHT, 0.9, 0.0)))]) as hear:
             self.go(recorder("one"))
-        self.assertEqual([name[1] for name in self.tables.up[(DID, "ridge")][1][0]["named"]], ["Common Bulbul"])
+            self.assertEqual(self.names(), [["Common Bulbul"]])
+            with mock.patch.object(run.listen, "SHOWN", frozenset({"Psittacus erithacus"})), mock.patch.dict(run.listen.LIST, at_risk={"Psittacus erithacus": "EN"}):
+                self.go(recorder("one"))
+                self.assertEqual(self.tables.up[(DID, "ridge")][1][0]["named"][0][4]["status"], "EN")
+                self.assertEqual(self.names(), [["Grey Parrot"]])
+            self.go(recorder("one"))
+            self.assertEqual(self.names(), [["Common Bulbul"]])
+        self.assertEqual((hear.call_count, self.fetched), (1, ["one"]))
+
+    def test_name_a_threatened_species_only_once_the_model_was_sure_of_it_at_that_recorder(self):
+        with mock.patch.object(self.ear, "hear", side_effect=[[(False, ((HORNBILL, 0.6, 0.0),))], [(False, ((HORNBILL, 0.85, 0.0),))]]):
+            self.go(recorder("one"))
+            self.assertEqual(self.names(), [[]])
+            self.go(recorder("one", "two"))
+        self.assertEqual(self.names(), [["Malabar Grey Hornbill"], ["Malabar Grey Hornbill"]])
 
 
 class TakingDown(unittest.TestCase):
