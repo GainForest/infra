@@ -10,7 +10,6 @@ whole, a community that is left out has none, and one that is up never loses rec
 """
 import argparse
 import concurrent.futures
-import dataclasses
 import datetime
 import fcntl
 import hashlib
@@ -169,37 +168,35 @@ class Run:
         kept = [row for row in self.tables.recordings(*at) if (recorder.account, row["recording"]) in self.torn]
         return kept if recorder.spot else [{**row, "named": None} for row in kept]
 
-    def hold_now(self, recorder: Recorder, settled: dict[str, Settled], listed_at: str) -> None:
-        """Takes the names that are held back off what is up, before anything new is listened to: a recording that cannot be
-        fetched keeps the rest waiting for days, and a wish must not wait with it. No recording is lost by it."""
-        at, held = (recorder.account, recorder.key), self.held_back.of(recorder.account)
-        if at not in self.held or not self.held_back.wishes:
-            return
-        up = self.tables.recordings(*at)
-        rows = [{**row, "named": row["named"] and [name for name in row["named"] if not held(name[0])]} for row in up]
-        known = dataclasses.replace(recorder, recordings=tuple(one for one in recorder.recordings if one.content in settled))
-        made = soundclock(known, settled, self.number, listed_at, self.ear, self.zone_of)
-        if rows != up and made:
-            self.publish(recorder, made[0], rows)
+    def hold_now(self, only: str | None = None) -> None:
+        """Takes the names that are held back off every soundclock that is up, before anything is fetched or listened to: a
+        wish waits for no recording, and for no recorder the index cannot give. No recording is lost by it."""
+        wished = {account for account, _ in self.held_back.wishes}
+        for account, key in sorted(self.held):
+            if only not in (None, account) or not wished & {None, account}:
+                continue
+            held, up = self.held_back.of(account), self.tables.recordings(account, key)
+            rows = [{**row, "named": row["named"] and [name for name in row["named"] if not held(name[0])]} for row in up]
+            if rows and rows != up:
+                self.publish(account, key, self.tables.head(account, key), rows)
 
-    def publish(self, recorder: Recorder, head: dict, rows: list[dict]) -> None:
-        at = {"account": recorder.account, "recorder": recorder.key}
+    def publish(self, account: str, key: str, head: dict, rows: list[dict]) -> None:
+        at = {"account": account, "recorder": key}
         try:
-            self.tables.publish(recorder.account, recorder.key, head, rows)
+            self.tables.publish(account, key, head, rows)
         except LeftOut:
             return say("left_out", **at)
         except Refused as error:
             self.whole = False
             return say("not_published", **at, why=str(error))
-        self.state.published(recorder.account, recorder.key, digest_of(head, rows))
-        return say("published", **at, recordings=len(rows), named=recorder.spot is not None)
+        self.state.published(account, key, digest_of(head, rows))
+        return say("published", **at, recordings=len(rows), named=head["zone"] is not None)
 
     def one(self, recorder: Recorder, listed_at: str) -> None:
         contents = [one.content for one in recorder.recordings]
         settled = self.state.of(contents)
         todo = [one for one in recorder.recordings if one.content not in settled]
         if todo:
-            self.hold_now(recorder, settled, listed_at)
             work(todo, self.state, self.ear, self.threads)
             settled = self.state.of(contents)
         at = {"account": recorder.account, "recorder": recorder.key}
@@ -217,7 +214,7 @@ class Run:
         self.names |= {name[0] for row in rows for name in row["named"] or []}
         if (recorder.account, recorder.key) in self.held and self.state.digest(recorder.account, recorder.key) == digest_of(head, rows):
             return None
-        return self.publish(recorder, head, rows)
+        return self.publish(recorder.account, recorder.key, head, rows)
 
 
 def listed(state: State, out: set[str], only: str | None) -> tuple[set[tuple[str, str]], list[Recorder], dict[str, int], set[tuple[str, str]]]:
@@ -276,6 +273,7 @@ def go(args: argparse.Namespace, state: State, held_back: hold_back.HoldBack) ->
 
     with listen.Ear(int(os.environ.get("SOUNDCLOCKS_WORKERS") or 5)) as ear:
         run = Run(state, tables, number, ear, zone_of, torn=torn, held_back=held_back)
+        run.hold_now(args.only)
         for recorder in mine:
             run.one(recorder, listed_at)
     if args.only is None:

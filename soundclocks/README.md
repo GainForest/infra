@@ -68,8 +68,8 @@ positions are public. David decided that on 28 December 2026.
 | Vulnerable, Endangered, Critically Endangered | 614, 358, 142 | with the status, where the model gave a score of 0.8 or more at least once at that recorder. Below that it is not named there |
 | Extinct in the Wild, Extinct | 4, 1 | the same |
 | Data Deficient | 15 | with the status |
-| Not on the Red List | 669 | with those words, never as of Least Concern. All are insects or other small animals, but for a gecko |
-| Not clearly assessed | 251 | the same: the Red List and the model do not clearly mean the same species by a name |
+| Not on the Red List | 662 | with those words, never as of Least Concern. All are insects, but for a spider and a gecko |
+| Not clearly assessed | 258 | the same: the Red List and the model do not clearly mean the same species by a name |
 
 Not named, as they are no wild animals: humans, dogs, cats, sheep, cattle, goats, donkeys
 and horses, and the model's 16 other sounds, such as an engine or a siren. The model has no
@@ -104,13 +104,16 @@ did:plc:madeupforest Avis prima              one species, at the recorders of on
 ```
 
 (Only what is on the left. A `#` begins a note.) Then `./run-one.sh <did>` for one
-community, or `python -m soundclocks.run --now` for all. Nothing is listened to again, a
-recording that cannot be fetched keeps nothing waiting, and the app forgets the name
-within about ten minutes. If the log says
-`already_running`, a run is going on: do it again after. Take the line out and run again,
-and the species is back. A line that cannot be read stops the run before it publishes
-anything. The file names communities, so keep it out of the repository. To take down a
-whole community: `leave-out`, below under Setup.
+community, or `python -m soundclocks.run --now` for all. The names come off before anything
+is fetched, nothing is listened to again, and the app forgets them within about ten minutes.
+If the log says `already_running`, a run is going on: do it again after. A line that cannot
+be read stops the run before it publishes anything.
+
+Take the line out and run again, and the species is back. At a recorder with a new recording
+that cannot be fetched, that waits until the recording is settled.
+
+The file names communities, so keep it out of the repository. To take down a whole
+community: `leave-out`, below under Setup.
 
 `trade-lists` stands for these, 1,280 species:
 
@@ -155,8 +158,8 @@ The checklist comes some weeks after the Red List itself: on 28 December 2026 it
 ([terms](https://www.iucnredlist.org/terms/terms-of-use), section 3), with the source and
 its version beside them (section 6), and IUCN asks to use its newest version (section 7).
 
-**A changed status** reaches every soundclock with the next run (`--now`), and
-nothing is listened to again: `state/` has every name the model gave. For what the
+**A changed status** or list reaches the soundclocks once `red_list.py` has made
+`red-list.json` again, with the next run (`--now`), and nothing is listened to again: `state/` has every name the model gave. For what the
 first version of this job listened to, which kept only the species it showed, that takes
 `fill-in.py`, once:
 

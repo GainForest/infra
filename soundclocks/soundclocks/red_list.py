@@ -39,7 +39,7 @@ SAME: dict[str, str | None] = {
 }
 #: What the IUCN assesses every species of, and the genera of these that the model has and the Red List does not, looked up by hand.
 WHOLE = {"AVES", "MAMMALIA", "AMPHIBIA"}
-NEW_GENERA = {"chlorohyla", "colleeneremia", "corypha", "fringillaria", "nannus", "pelodryas", "quechuavis", "stilpnia", "sylvagemma"}
+NEW_GENERA = {"astur", "chlorohyla", "colleeneremia", "corypha", "fringillaria", "nannus", "pelodryas", "pengilleyia", "quechuavis", "rawlinsonia", "stilpnia", "sylvagemma"}
 #: The Red List's categories by its own short names. Those of before 2001 count as it counts them itself.
 SHORT = {"Least Concern": LEAST_CONCERN, "least concern": LEAST_CONCERN, "Data Deficient": "DD", "Near Threatened": "NT", "near threatened": "NT", "conservation dependent": "NT",
          "Vulnerable": "VU", "Endangered": "EN", "Critically Endangered": "CR", "Extinct in the Wild": "EW", "Extinct": "EX"}

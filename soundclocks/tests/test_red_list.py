@@ -1,3 +1,4 @@
+import json
 import pathlib
 import tempfile
 import unittest
@@ -76,6 +77,10 @@ class Judged(unittest.TestCase):
         self.assertIn("otus", whole)
         self.assertNotIn("siren", whole)
         self.assertEqual([red_list.status_of(name, "Nobody's Name", *self.known, whole) for name in ("Otus novus", "Cicada nova")], ["unclear", "none"])
+
+    def test_the_list_itself_says_so_of_birds_and_frogs_whose_genus_the_red_list_does_not_have(self):
+        species = json.loads(pathlib.Path(red_list.__file__).with_name("red-list.json").read_text(encoding="utf-8"))["species"]
+        self.assertEqual({species[name] for name in ("Astur atricapillus", "Rawlinsonia ewingii", "Pengilleyia rothii", "Nannus troglodytes")}, {"unclear"})
 
     def test_goes_by_what_was_looked_up_by_hand(self):
         with mock.patch.dict(red_list.SAME, {"novus nominatus": "ocyceros griseus", "novus alter": None}):

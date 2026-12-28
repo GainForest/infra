@@ -22,9 +22,8 @@ from soundclocks import listen, look, run
 from soundclocks.state import Settled, State
 
 OUT = pathlib.Path(__file__).with_name("earlier") / "out"
-#: What the first version kept, if the model named it: of least concern, and on no list of what trappers are after. It left out
-#: a few more, whose names were unclear: a recording with one of those is listened to again.
-KEPT = frozenset(latin for latin, status in listen.SPECIES.items() if status == "LC") - frozenset(listen.LIST["sought"])
+#: What the first version kept, if the model named it. Where the earlier run has one of these and the job does not, they differ.
+KEPT = frozenset(line for line in pathlib.Path(__file__).with_name("first-names.txt").read_text(encoding="utf-8").splitlines() if not line.startswith("#"))
 
 
 def key_of(one: look.Recording) -> str:
@@ -33,7 +32,8 @@ def key_of(one: look.Recording) -> str:
 
 
 def earlier() -> dict[str, tuple]:
-    """What the model named in each recording of the earlier run."""
+    """What the model named in each recording of the earlier run. That run kept the ten surest names of each three seconds, and
+    reached ten twice in 1.1 million, with the tenth at 0.11 at most: none over the cut-off is missing."""
     rows = {x["k"]: [] for f in glob.glob(f"{OUT}/*.status.json") for x in json.load(open(f, encoding="utf-8")) if x["status"] == "ok" and x.get("sec")}
     for f in glob.glob(f"{OUT}/*.csv"):
         for key, start, _, label, score in csv.reader(open(f, encoding="utf-8")):

@@ -55,6 +55,9 @@ class FakeTables:
     def recordings(self, account, key):
         return self.up[(account, key)][1]
 
+    def head(self, account, key):
+        return self.up[(account, key)][0]
+
     def take_down(self, account, key):
         del self.up[(account, key)]
 
@@ -75,6 +78,7 @@ class Runs(unittest.TestCase):
              mock.patch.object(run.sound, "read_wav", return_value=(np.zeros(4, "<i2"), 48_000)), \
              mock.patch.object(run.sound, "loudness", return_value=[1, 2, 3, 4, 5]), contextlib.redirect_stdout(io.StringIO()):
             it = run.Run(self.state, self.tables, number, self.ear, lambda spot: "Africa/Kampala", threads=2, torn=torn, held_back=hold_back.HoldBack(hold))
+            it.hold_now()
             it.one(found, "2026-12-30T00:00:00+00:00")
         return it
 
@@ -189,6 +193,14 @@ class Runs(unittest.TestCase):
         self.lost["two"] = web.Failed("HTTP 503")
         self.assertFalse(self.go(recorder("one", "two"), hold=f"{DID} trade-lists").whole)
         self.assertEqual((self.shown(), self.names()), (["one"], [["Common Bulbul"]]))
+        # Nor does a wish wait where nothing of the recorder can be worked out any more, or the index does not give it at all.
+        self.go(recorder("one"))
+        self.assertEqual(self.names(), [["Common Bulbul", "Grey Parrot"]])
+        for found in (recorder("two"), Recorder("did:plc:another", "ridge", "", None, ())):
+            head = self.tables.up[(DID, "ridge")][0]
+            self.go(found, hold="Psittacus erithacus")
+            self.assertEqual((self.shown(), self.names(), self.tables.up[(DID, "ridge")][0]), (["one"], [["Common Bulbul"]], head))
+            self.go(recorder("one"))
         # Without a wish, what is up stays as it is.
         before = self.tables.up[(DID, "ridge")]
         self.go(recorder("one", "two"))

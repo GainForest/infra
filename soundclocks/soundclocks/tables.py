@@ -43,6 +43,11 @@ class Tables:
         of = urllib.parse.urlencode({"account": f"eq.{account}", "recorder": f"eq.{recorder}"})
         return self.rows(f"soundclock_recordings?select=recording,file,day,minute,loudness,voice,named&{of}&order=recording")
 
+    def head(self, account: str, recorder: str) -> dict:
+        """What is said of a soundclock that is up as a whole, as it was published."""
+        of = urllib.parse.urlencode({"account": f"eq.{account}", "recorder": f"eq.{recorder}"})
+        return self.rows(f"soundclocks?select=title,zone,ceiling,model,cutoff,round,listed_at&{of}")[0]
+
     def publish(self, account: str, recorder: str, head: dict, rows: list[dict]) -> None:
         try:
             held = self.call("rpc/soundclock_publish", {"p_account": account, "p_recorder": recorder, "p_head": head, "p_rows": rows})
