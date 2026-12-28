@@ -12,7 +12,8 @@ LIKELY = 0.03
 #: What the Red List says of every species the model knows (red_list.py). What is not in it is no wild animal, and never named.
 LIST = json.loads(pathlib.Path(__file__).with_name("red-list.json").read_text(encoding="utf-8"))
 SPECIES: dict[str, str] = LIST["species"]
-#: To ask the same of Near Threatened, add "NT". A species in one of these is named at a recorder only where the model was this sure of it there at least once.
+#: A species in one of these is named at a recorder only where the model was this sure of it there at least once. Every other one,
+#: Near Threatened too, is named from CUTOFF (David, 28 December 2026).
 THREATENED = frozenset({"VU", "EN", "CR", "EW", "EX"})
 SURE = 0.8
 

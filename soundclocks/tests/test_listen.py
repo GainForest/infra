@@ -44,6 +44,10 @@ class Told(unittest.TestCase):
         self.assertEqual(told({HORNBILL: 0.79}, {HORNBILL: 0.6}), [[], []])
         self.assertEqual([len(one) for one in told({HORNBILL: 0.8}, {HORNBILL: 0.5}, {})], [1, 1, 0])
 
+    def test_every_other_species_is_there_from_0_5_and_says_so_where_its_status_is_not_known(self):
+        for label, status in ((NEAR, "NT"), ("Orcinus orca_Orca", "DD"), ("Troglodytes musculus_Southern House Wren", "unclear"), ("Cicadatra atra_Black Sorrow Cicada", "none")):
+            self.assertEqual(told({label: listen.CUTOFF}), [[[*label.split("_"), listen.CUTOFF, 0.0, self.status(status)]]], label)
+
     def test_says_again_what_was_published_before_with_the_category_of_now(self):
         old = {"status": "EN", "version": "2020-1", "read": "2020-01-01"}
         self.assertEqual(listen.told([{"named": [["Ocyceros griseus", "Malabar Grey Hornbill", 0.9, 0.0, old]]}]), [{"named": [["Ocyceros griseus", "Malabar Grey Hornbill", 0.9, 0.0, self.status("VU")]]}])

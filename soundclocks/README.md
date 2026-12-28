@@ -54,7 +54,7 @@ everything is worked out again.
 
 ## Every species, with its status
 
-Every wild animal species the computer names is shown, with what the IUCN Red List (version
+Every wild animal species the computer names with a score of 0.5 or more is shown, with what the IUCN Red List (version
 2026-1) says of it. None is left out for its status, or because trappers or poachers are
 after it. So the names of threatened and traded species are public, beside recorders whose
 positions are public. David decided that on 28 December 2026.
@@ -64,7 +64,7 @@ positions are public. David decided that on 28 December 2026.
 | Status | Species | On the page |
 | --- | --- | --- |
 | Least Concern | 8,821 | the name alone |
-| Near Threatened | 826 | with the status, at any score. To ask 0.8 of these too, add `"NT"` to `THREATENED` in `soundclocks/listen.py` |
+| Near Threatened | 826 | with the status, from 0.5 like those of Least Concern (David, 28 December 2026) |
 | Vulnerable, Endangered, Critically Endangered | 614, 358, 142 | with the status, where the model gave a score of 0.8 or more at least once at that recorder. Below that it is not named there |
 | Extinct in the Wild, Extinct | 4, 1 | the same |
 | Data Deficient | 15 | with the status |
