@@ -166,7 +166,8 @@ first version of this job listened to, which kept only the species it showed, th
 ```sh
 set -a; . ./job.env; set +a
 .venv/bin/python fill-in.py            # from the lab's earlier run, in earlier/out: no listening
-.venv/bin/python fill-in.py --listen   # listens once more to those that run did not have
+.venv/bin/python -m soundclocks.run --now
+.venv/bin/python fill-in.py --listen   # listens once more to those that run did not have, some hours
 .venv/bin/python -m soundclocks.run --now
 ```
 
