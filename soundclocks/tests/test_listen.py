@@ -65,7 +65,7 @@ class Shown(unittest.TestCase):
     def test_is_every_species_with_its_status_whatever_that_is_and_whoever_is_after_it(self):
         expected = {
             BIRD: "LC", "Strix woodfordii_African Wood Owl": "LC", "Ara macao_Scarlet Macaw": "LC", "Copsychus malabaricus_White-rumped Shama": "LC",
-            NEAR: "NT", HORNBILL: "VU", PARROT: "EN", "Pycnonotus zeylanicus_Straw-headed Bulbul": "CR", "Orcinus orca_Orca": "DD", "Troglodytes musculus_Southern House Wren": "none",
+            NEAR: "NT", HORNBILL: "VU", PARROT: "EN", "Pycnonotus zeylanicus_Straw-headed Bulbul": "CR", "Orcinus orca_Orca": "DD", "Troglodytes musculus_Southern House Wren": "unclear", "Cicadatra atra_Black Sorrow Cicada": "none",
         }
         self.assertEqual({label: published(label) for label in expected}, expected)
 

@@ -31,7 +31,7 @@ class Judged(unittest.TestCase):
         made = tempfile.TemporaryDirectory()
         self.addCleanup(made.cleanup)
         folder = pathlib.Path(made.name)
-        taxa = [[number, name, "ANIMALIA", "CHORDATA", "", order, "", *name.split(), "", "species", "", "synonym" if whose else "accepted", whose] for number, name, order, whose, _, _ in RED_LIST]
+        taxa = [[number, name, "ANIMALIA", "CHORDATA", "AVES" if order == "STRIGIFORMES" else "ANOTHER", order, "", *name.split(), "", "species", "", "synonym" if whose else "accepted", whose] for number, name, order, whose, _, _ in RED_LIST]
         (folder / "taxon.txt").write_text("".join("\t".join(row) + "\n" for row in taxa))
         (folder / "distribution.txt").write_text("".join(f"{number}\t\tGlobal\t\t\t{category}\n" for number, _, _, _, category, _ in RED_LIST if category))
         (folder / "vernacularname.txt").write_text("".join(f"{number}\teng\t{name}\n" for number, _, _, _, _, name in RED_LIST if name))
@@ -71,13 +71,19 @@ class Judged(unittest.TestCase):
         # Two species of two categories have this scientific name as an old one of theirs.
         self.assertEqual(self.status("Avis divisa_Nobody's Bird"), "unclear")
 
+    def test_does_not_say_of_a_bird_that_it_is_not_on_the_list(self):
+        whole = red_list.genera(self.folder)
+        self.assertIn("otus", whole)
+        self.assertNotIn("siren", whole)
+        self.assertEqual([red_list.status_of(name, "Nobody's Name", *self.known, whole) for name in ("Otus novus", "Cicada nova")], ["unclear", "none"])
+
     def test_goes_by_what_was_looked_up_by_hand(self):
         with mock.patch.dict(red_list.SAME, {"novus nominatus": "ocyceros griseus", "novus alter": None}):
             self.assertEqual(self.status("Novus nominatus_White-rumped Shama"), "VU")
             self.assertEqual(self.status("Novus alter_White-rumped Shama"), "none")
 
     def test_knows_what_is_no_wild_animal(self):
-        self.assertEqual([red_list.is_species(label) for label in ("Siren_Siren", "Gun_Gun", "Homo sapiens_Human", "Canis familiaris_Domestic Dog", "", "Canis lupus_Grey Wolf")], [False, False, False, False, False, True])
+        self.assertEqual([red_list.is_species(label) for label in ("Siren_Siren", "Power tool_Power tool", "Homo sapiens_Human", "Canis familiaris_Domestic Dog", "", "Canis lupus_Grey Wolf")], [False, False, False, False, False, True])
 
     def test_knows_a_species_on_a_list_by_any_of_its_names_and_every_parrot(self):
         why = lambda label: red_list.sought_by(*label.split("_"), *self.known[1:], self.sought)

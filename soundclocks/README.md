@@ -59,7 +59,7 @@ Every wild animal species the computer names is shown, with what the IUCN Red Li
 after it. So the names of threatened and traded species are public, beside recorders whose
 positions are public. David decided that on 28 December 2026.
 
-`soundclocks/red-list.json` has the status of the 11,704 wild species the model knows:
+`soundclocks/red-list.json` has the status of the 11,701 wild species the model knows:
 
 | Status | Species | On the page |
 | --- | --- | --- |
@@ -68,26 +68,28 @@ positions are public. David decided that on 28 December 2026.
 | Vulnerable, Endangered, Critically Endangered | 614, 358, 142 | with the status, where the model gave a score of 0.8 or more at least once at that recorder. Below that it is not named there |
 | Extinct in the Wild, Extinct | 4, 1 | the same |
 | Data Deficient | 15 | with the status |
-| Not on the Red List | 908 | with those words, never as of Least Concern |
-| Not clearly assessed | 15 | the same: the Red List and the model do not mean the same species by the name |
+| Not on the Red List | 669 | with those words, never as of Least Concern. All are insects or other small animals, but for a gecko |
+| Not clearly assessed | 251 | the same: the Red List and the model do not clearly mean the same species by a name |
 
 Not named, as they are no wild animals: humans, dogs, cats, sheep, cattle, goats, donkeys
-and horses, and the model's 13 other sounds, such as an engine or a siren. The model has no
-farm chicken: a cock may be named Red Junglefowl, which is wild in Asia. Nor is a species that BirdNET's location model does not
-expect where the recorder stands, or any while nobody said where that is.
+and horses, and the model's 16 other sounds, such as an engine or a siren. The model has no
+farm chicken: a cock may be named Red Junglefowl, which is wild in Asia. Nor is a species
+that BirdNET's location model does not expect where the recorder stands, or any while
+nobody said where that is.
 
 The model and the Red List do not always agree on a name. The status is that of the
 scientific name the Red List uses itself, else of a synonym, else of the English name if
-the second word of the scientific one fits too. Nothing is guessed beyond that. Where a name
-stands for species of more than one category, or only the English name fits, as after a
-species was split, it is `unclear`. Eight such names were looked up by hand: `SAME` in
-`soundclocks/red_list.py`.
+the second word of the scientific one fits too. Nothing is guessed beyond that. It is
+`unclear` where a name stands for species of more than one category, or only the English
+name fits, or a bird, mammal or amphibian is not found. The IUCN assesses every species of
+those three, so such a one is there under another name, or as a part of another species.
+Eight names were looked up by hand: `SAME` in `soundclocks/red_list.py`.
 
 The status goes out with each guess, as the fifth thing after the names, the score and
 the second: `{"status": "VU", "version": "2026-1", "read": "2026-07-28"}`, with `none` for
-what is not on the Red List, `unclear` for what is not clearly assessed, and nothing for Least Concern. The database needs no change
-for it. gainforest-app has to know it before this job publishes it: an older app shows no
-species on a soundclock that has one.
+what is not on the Red List, `unclear` for what is not clearly assessed, and nothing for
+Least Concern. The database needs no change for it. gainforest-app has to know it before
+this job publishes it: an older app shows no species on a soundclock that has one.
 
 ## Holding a species back
 

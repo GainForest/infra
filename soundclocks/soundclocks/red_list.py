@@ -8,8 +8,10 @@ https://hosted-datasets.gbif.org/datasets/iucn/iucn-latest.zip.
 
 Species get new names and are split, so the two do not always agree on a name. What the Red List says is looked up under the
 scientific name it uses itself, else as a synonym, else under the English name if the second word of the scientific one also
-fits. A species found under none of them is "none", not on the Red List. Nothing is guessed: where a name stands for species of
-more than one category, or only the English name fits, it is "unclear". Neither is ever said to be of least concern.
+fits. A species found under none of them is "none", not on the Red List. Nothing is guessed: it is "unclear" where a name stands
+for species of more than one category, or only the English name fits, or a bird, mammal or amphibian is not found: of those the
+IUCN assesses every species, so it is there under another name or as a part of another one. Neither is ever said to be of least
+concern.
 
 Parrots and the species in lists/ are shown like any other. red-list.json only says which they are, for hold_back.py.
 """
@@ -25,7 +27,7 @@ LISTS = pathlib.Path(__file__).parent.with_name("lists")
 LEAST_CONCERN, NOT_LISTED, UNCLEAR = "LC", "none", "unclear"
 #: Looked up by hand, 28 December 2026, as only the English name fits: the name the Red List has the same species under. None for
 #: two cicadas, which it does not have: a fish there has the same English name.
-SAME = {
+SAME: dict[str, str | None] = {
     "anarhynchus nivosus": "charadrius nivosus",
     "apteryx maxima": "apteryx haastii",
     "glaucestrilda caerulescens": "glaucestrilda coerulescens",
@@ -35,12 +37,17 @@ SAME = {
     "psaltoda plaga": None,
     "stilpnia cyanoptera": "tangara argentea",
 }
+#: What the IUCN assesses every species of, and the genera of these that the model has and the Red List does not, looked up by hand.
+WHOLE = {"AVES", "MAMMALIA", "AMPHIBIA"}
+NEW_GENERA = {"chlorohyla", "colleeneremia", "corypha", "fringillaria", "nannus", "pelodryas", "quechuavis", "stilpnia", "sylvagemma"}
 #: The Red List's categories by its own short names. Those of before 2001 count as it counts them itself.
 SHORT = {"Least Concern": LEAST_CONCERN, "least concern": LEAST_CONCERN, "Data Deficient": "DD", "Near Threatened": "NT", "near threatened": "NT", "conservation dependent": "NT",
          "Vulnerable": "VU", "Endangered": "EN", "Critically Endangered": "CR", "Extinct in the Wild": "EW", "Extinct": "EX"}
 #: In the model's list, and no wild animals: people, dogs, cats, sheep, cattle, goats, donkeys and horses. It has no farm chicken: a
-#: cock may be taken for the wild Red Junglefowl. What has one word for a name is no species either: a gun, an engine, a siren.
+#: cock may be taken for the wild Red Junglefowl.
 NOT_WILD = {"Homo sapiens", "Canis familiaris", "Felis catus", "Ovis aries", "Bos taurus", "Capra hircus", "Equus asinus", "Equus caballus"}
+#: The model's sounds that are no species and have two words. The others have one: a gun, an engine, a siren.
+NO_SPECIES = {"Motor vehicle", "Power tool", "Vehicle horn"}
 
 
 def plain(name: str) -> str:
@@ -104,10 +111,19 @@ class Sought:
 
 def is_species(label: str) -> bool:
     scientific = label.partition("_")[0]
-    return " " in scientific and scientific not in NOT_WILD
+    return " " in scientific and scientific not in NOT_WILD | NO_SPECIES
 
 
-def status_of(scientific: str, name: str, own, latin, english, animals) -> str:
+def genera(folder: pathlib.Path) -> set[str]:
+    """The genera of birds, mammals and amphibians. A name that an insect or a fish has too tells nothing."""
+    classes = collections.defaultdict(set)
+    for row in rows(folder / "taxon.txt"):
+        if row[2] == KINGDOM and row[4]:
+            classes[binomial(row[1]).partition(" ")[0]].add(row[4])
+    return NEW_GENERA | {genus for genus, of in classes.items() if of <= WHOLE}
+
+
+def status_of(scientific: str, name: str, own, latin, english, animals, whole=frozenset()) -> str:
     """The short name of the category the Red List has for a species, or `none`, or `unclear`."""
     words = binomial(scientific)
     if words in SAME:
@@ -121,7 +137,9 @@ def status_of(scientific: str, name: str, own, latin, english, animals) -> str:
         if not all(animals[number][2].partition(" ")[2][:3] == words.partition(" ")[2][:3] for number in numbers):
             return UNCLEAR
     found = {SHORT[animals[number][0]] for number in numbers}
-    return NOT_LISTED if not found else found.pop() if len(found) == 1 else UNCLEAR
+    if not found:
+        return UNCLEAR if words.partition(" ")[0] in whole else NOT_LISTED
+    return found.pop() if len(found) == 1 else UNCLEAR
 
 
 def sought_by(scientific: str, name: str, latin, english, animals, sought: Sought) -> str | None:
@@ -154,9 +172,10 @@ if __name__ == "__main__":
     folder = pathlib.Path(sys.argv[1])
     labels = [label for label in pathlib.Path(sys.argv[2]).read_text(encoding="utf-8").splitlines() if is_species(label)]
     own, latin, english, animals = red_list(folder)
+    whole = genera(folder)
     sought = Sought(LISTS, latin, english)
     names = {label: label.partition("_")[::2] for label in labels}
-    species = listed({label: status_of(*names[label], own, latin, english, animals) for label in labels})
+    species = listed({label: status_of(*names[label], own, latin, english, animals, whole) for label in labels})
     why = {label: sought_by(*names[label], latin, english, animals, sought) for label in labels}
     after = sorted({names[label][0] for label in labels if why[label]})
     made = {"source": "IUCN Red List of Threatened Species, through GBIF (CC BY 4.0)", **edition(folder), "species": species, "sought": after}
