@@ -1,7 +1,7 @@
 """What this machine worked out, so that no recording is worked out twice however often the job stops (Once, in gainforest-app's
-spec/Soundclock.tla). One SQLite file, on this machine alone. It holds every species the model named, also those that are
-never published, so that a changed list is a matter of publishing again. The first version of the job wrote only
-what could be shown then: `whole` tells the two apart, and fill-in.py adds what is missing."""
+spec/Soundclock.tla). One SQLite file, on this machine alone. It holds everything the model named, wherever
+the recorder stands, so that a changed Red List or setting is a matter of publishing again. The first version of the job
+wrote only the species it showed: `whole` tells the two apart, and fill-in.py adds what is missing."""
 import dataclasses
 import json
 import pathlib

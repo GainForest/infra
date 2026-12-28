@@ -1,5 +1,5 @@
-"""Once, for the recordings the first version of the job listened to: of those this machine kept only the species that could
-be shown then. This adds the others, so that `listen.told` decides about every recording alike. It publishes nothing: the
+"""Once, for the recordings the first version of the job listened to: of those this machine kept only the species it
+showed. This adds the others, so that `listen.told` decides about every recording alike. It publishes nothing: the
 next run does (`python -m soundclocks.run --now`). Nothing of it is needed for a recording listened to since.
 
     python fill-in.py             from the lab's earlier run of the same model (first-run.py), without listening
@@ -22,8 +22,9 @@ from soundclocks import listen, look, run
 from soundclocks.state import Settled, State
 
 OUT = pathlib.Path(__file__).with_name("earlier") / "out"
-#: What the first version kept, if the model named it.
-KEPT = frozenset(listen.LIST["names"])
+#: What the first version kept, if the model named it: of least concern, and on no list of what trappers are after. It left out
+#: a few more, whose names were unclear: a recording with one of those is listened to again.
+KEPT = frozenset(latin for latin, status in listen.SPECIES.items() if status == "LC") - frozenset(listen.LIST["sought"])
 
 
 def key_of(one: look.Recording) -> str:

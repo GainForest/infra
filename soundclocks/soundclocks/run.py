@@ -10,6 +10,7 @@ whole, a community that is left out has none, and one that is up never loses rec
 """
 import argparse
 import concurrent.futures
+import dataclasses
 import datetime
 import fcntl
 import hashlib
@@ -19,7 +20,7 @@ import pathlib
 import sys
 import time
 
-from . import listen, look, photos, sound, web
+from . import hold_back, listen, look, photos, sound, web
 from .look import Recorder, Recording
 from .state import PIPELINE, Settled, State
 from .tables import LeftOut, Refused, Tables
@@ -153,8 +154,8 @@ def add_photos(names: set[str], tables: Tables, state: State) -> None:
 class Run:
     """One run over every recorder. `whole` is whether all there was is settled and published."""
 
-    def __init__(self, state: State, tables: Tables, number: int, ear, zone_of, threads: int = 6, torn: set[tuple[str, str]] = frozenset()):
-        self.torn = torn
+    def __init__(self, state: State, tables: Tables, number: int, ear, zone_of, threads: int = 6, torn: set[tuple[str, str]] = frozenset(), held_back: hold_back.HoldBack | None = None):
+        self.torn, self.held_back = torn, held_back or hold_back.HoldBack()
         self.state, self.tables, self.number, self.ear, self.zone_of, self.threads = state, tables, number, ear, zone_of, threads
         self.held, self.names, self.whole = tables.held(), set(), True
         #: Recorders with nothing left to draw, once every recording of theirs is settled.
@@ -168,11 +169,37 @@ class Run:
         kept = [row for row in self.tables.recordings(*at) if (recorder.account, row["recording"]) in self.torn]
         return kept if recorder.spot else [{**row, "named": None} for row in kept]
 
+    def hold_now(self, recorder: Recorder, settled: dict[str, Settled], listed_at: str) -> None:
+        """Takes the names that are held back off what is up, before anything new is listened to: a recording that cannot be
+        fetched keeps the rest waiting for days, and a wish must not wait with it. No recording is lost by it."""
+        at, held = (recorder.account, recorder.key), self.held_back.of(recorder.account)
+        if at not in self.held or not self.held_back.wishes:
+            return
+        up = self.tables.recordings(*at)
+        rows = [{**row, "named": row["named"] and [name for name in row["named"] if not held(name[0])]} for row in up]
+        known = dataclasses.replace(recorder, recordings=tuple(one for one in recorder.recordings if one.content in settled))
+        made = soundclock(known, settled, self.number, listed_at, self.ear, self.zone_of)
+        if rows != up and made:
+            self.publish(recorder, made[0], rows)
+
+    def publish(self, recorder: Recorder, head: dict, rows: list[dict]) -> None:
+        at = {"account": recorder.account, "recorder": recorder.key}
+        try:
+            self.tables.publish(recorder.account, recorder.key, head, rows)
+        except LeftOut:
+            return say("left_out", **at)
+        except Refused as error:
+            self.whole = False
+            return say("not_published", **at, why=str(error))
+        self.state.published(recorder.account, recorder.key, digest_of(head, rows))
+        return say("published", **at, recordings=len(rows), named=recorder.spot is not None)
+
     def one(self, recorder: Recorder, listed_at: str) -> None:
         contents = [one.content for one in recorder.recordings]
         settled = self.state.of(contents)
         todo = [one for one in recorder.recordings if one.content not in settled]
         if todo:
+            self.hold_now(recorder, settled, listed_at)
             work(todo, self.state, self.ear, self.threads)
             settled = self.state.of(contents)
         at = {"account": recorder.account, "recorder": recorder.key}
@@ -186,20 +213,11 @@ class Run:
         if made is None:
             self.empty.add((recorder.account, recorder.key))
             return say("nothing_to_draw", **at)
-        head, rows = made[0], listen.told(made[1] + torn)
+        head, rows = made[0], listen.told(made[1] + torn, self.held_back.of(recorder.account))
         self.names |= {name[0] for row in rows for name in row["named"] or []}
-        digest = digest_of(head, rows)
-        if (recorder.account, recorder.key) in self.held and self.state.digest(recorder.account, recorder.key) == digest:
+        if (recorder.account, recorder.key) in self.held and self.state.digest(recorder.account, recorder.key) == digest_of(head, rows):
             return None
-        try:
-            self.tables.publish(recorder.account, recorder.key, head, rows)
-        except LeftOut:
-            return say("left_out", **at)
-        except Refused as error:
-            self.whole = False
-            return say("not_published", **at, why=str(error))
-        self.state.published(recorder.account, recorder.key, digest)
-        return say("published", **at, recordings=len(rows), named=recorder.spot is not None)
+        return self.publish(recorder, head, rows)
 
 
 def listed(state: State, out: set[str], only: str | None) -> tuple[set[tuple[str, str]], list[Recorder], dict[str, int], set[tuple[str, str]]]:
@@ -234,20 +252,20 @@ def main() -> int:
         say("already_running")
         return 0
     try:
-        return go(args, State(folder / "soundclocks.sqlite"))
-    except (web.Failed, web.Gone, Refused) as error:
+        return go(args, State(folder / "soundclocks.sqlite"), hold_back.read(folder))
+    except (web.Failed, web.Gone, Refused, hold_back.Unclear) as error:
         say("failed", why=str(error))
         return 1
 
 
-def go(args: argparse.Namespace, state: State) -> int:
+def go(args: argparse.Namespace, state: State, held_back: hold_back.HoldBack) -> int:
     number = look.closed_round(json.loads(web.ask(look.CALENDAR)), now())
     if number is None or (not args.now and not args.plan and state.get("round") == str(number)):
         return 0
     tables = None if args.plan else Tables()
     began, listed_at = time.monotonic(), now().isoformat(timespec="seconds")
     there, mine, new, torn = listed(state, tables.left_out() if tables else set(), args.only)
-    say("listed", round=number, recorders=len(mine), recordings=sum(len(one.recordings) for one in mine), new=sum(new.values()), without_a_place=sum(one.spot is None for one in mine))
+    say("listed", round=number, recorders=len(mine), recordings=sum(len(one.recordings) for one in mine), new=sum(new.values()), without_a_place=sum(one.spot is None for one in mine), held_back=len(held_back.wishes))
     if tables is None:
         return 0
 
@@ -257,7 +275,7 @@ def go(args: argparse.Namespace, state: State) -> int:
         return get_tz(spot[1], spot[0])
 
     with listen.Ear(int(os.environ.get("SOUNDCLOCKS_WORKERS") or 5)) as ear:
-        run = Run(state, tables, number, ear, zone_of, torn=torn)
+        run = Run(state, tables, number, ear, zone_of, torn=torn, held_back=held_back)
         for recorder in mine:
             run.one(recorder, listed_at)
     if args.only is None:

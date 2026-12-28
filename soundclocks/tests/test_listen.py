@@ -1,7 +1,7 @@
 import unittest
 from unittest import mock
 
-from soundclocks import listen, may_show
+from soundclocks import listen, red_list
 
 BIRD, OTHER = "Pycnonotus barbatus_Common Bulbul", "Turdus pelios_African Thrush"
 NEAR, HORNBILL, PARROT = "Pellorneum rostratum_White-chested Babbler", "Ocyceros griseus_Malabar Grey Hornbill", "Psittacus erithacus_Grey Parrot"
@@ -14,8 +14,9 @@ def told(*recordings):
 
 
 def published(label):
-    """Whether a name that the model was sure of is published."""
-    return told({label: 0.99}) != [[]]
+    """The status a name that the model was sure of is published with, "LC" where nothing is said, or None where it is not published."""
+    [names] = told({label: 0.99})
+    return (names[0][4]["status"] if len(names[0]) > 4 else "LC") if names else None
 
 
 class Gathered(unittest.TestCase):
@@ -26,7 +27,7 @@ class Gathered(unittest.TestCase):
     def test_tells_that_a_voice_may_be_in_a_recording_and_never_names_it(self):
         self.assertEqual(listen.gathered([(0, 0.0, listen.HUMAN, 0.02), (1, 0.0, listen.HUMAN, 0.005)], 2), [(True, ()), (False, ())])
 
-    def test_keeps_what_may_not_be_shown_so_that_a_changed_list_needs_no_second_listening(self):
+    def test_keeps_every_name_so_that_a_changed_list_needs_no_second_listening(self):
         self.assertEqual(listen.gathered([(0, 0.0, PARROT, 0.99)], 1), [(False, ((PARROT, 0.99, 0.0),))])
 
 
@@ -60,37 +61,28 @@ class Listening(unittest.TestCase):
         self.assertEqual((asked["top_k"], asked["custom_confidence_thresholds"]), (None, {listen.HUMAN: listen.VOICE}))
 
 
-#: Least Concern, all of them, and wanted by trappers.
-SOUGHT = {
-    "Copsychus malabaricus": "White-rumped Shama", "Gracula religiosa": "Common Hill Myna", "Copsychus saularis": "Oriental Magpie-Robin", "Ara macao": "Scarlet Macaw",
-    "Ara ararauna": "Blue-and-yellow Macaw", "Ara chloropterus": "Red-and-green Macaw", "Amazona farinosa": "Mealy Amazon", "Loriculus galgulus": "Blue-crowned Hanging Parrot",
-    "Sporophila angolensis": "Chestnut-bellied Seed Finch",
-}
+class Shown(unittest.TestCase):
+    def test_is_every_species_with_its_status_whatever_that_is_and_whoever_is_after_it(self):
+        expected = {
+            BIRD: "LC", "Strix woodfordii_African Wood Owl": "LC", "Ara macao_Scarlet Macaw": "LC", "Copsychus malabaricus_White-rumped Shama": "LC",
+            NEAR: "NT", HORNBILL: "VU", PARROT: "EN", "Pycnonotus zeylanicus_Straw-headed Bulbul": "CR", "Orcinus orca_Orca": "DD", "Troglodytes musculus_Southern House Wren": "none",
+        }
+        self.assertEqual({label: published(label) for label in expected}, expected)
 
+    def test_is_nothing_that_is_no_wildlife_species(self):
+        for label in ("Homo sapiens_Human", "Siren_Siren", "Gun_Gun", "Chainsaw_Chainsaw", "No such_Any name", "_"):
+            self.assertIsNone(published(label), label)
 
-class MayShow(unittest.TestCase):
-    def test_leaves_no_trace_of_a_common_species_that_trappers_want(self):
-        for latin, name in SOUGHT.items():
-            self.assertEqual(told({f"{latin}_{name}": 0.99, BIRD: 0.9}), told({BIRD: 0.9}), name)
+    def test_is_all_but_what_is_held_back(self):
+        rows = [{"named": [["Pycnonotus barbatus", "Common Bulbul", 0.9, 0.0], ["Turdus pelios", "African Thrush", 0.9, 0.0]]}]
+        self.assertEqual(listen.told(rows, lambda latin: latin == "Turdus pelios"), [{"named": [["Pycnonotus barbatus", "Common Bulbul", 0.9, 0.0]]}])
 
-    def test_shows_the_owls_eagles_and_bulbuls_that_nobody_is_after(self):
-        for label in ("Strix woodfordii_African Wood Owl", "Icthyophaga vocifer_African Fish Eagle", BIRD):
-            self.assertTrue(published(label), label)
-
-    def test_shows_no_name_that_is_on_a_list_of_what_is_sought(self):
-        on_a_list = {may_show.binomial(name) for path in may_show.LISTS.glob("*.txt") for line in path.read_text(encoding="utf-8").splitlines() if not line.startswith("#")
-                     for name in [line.split("\t")[0], *"".join(line.split("\t")[2:]).split("; ")]}
-        self.assertGreater(len(on_a_list), 1500)
-        self.assertEqual({name for name in listen.SHOWN if may_show.binomial(name) in on_a_list}, set())
-
-    def test_shows_a_species_at_risk_that_nobody_is_after(self):
-        for latin, status in {"Pellorneum rostratum": "NT", "Ocyceros griseus": "VU", "Zosterornis nigrorum": "EN"}.items():
-            self.assertEqual(listen.LIST["at_risk"].get(latin), status, latin)
-
-    def test_leaves_no_trace_of_one_that_poachers_want_whatever_its_category_or_of_what_is_no_species(self):
-        sought = ["Psittacus erithacus", "Buceros bicornis", "Pongo abelii", "Hylobates lar", "Ailurus fulgens", "Harpia harpyja", "Pycnonotus zeylanicus"]
-        for latin in [*sought, "Homo sapiens", "Siren", "No such", ""]:
-            self.assertFalse(published(f"{latin}_Any name"), latin)
+    def test_the_list_knows_which_species_are_sought(self):
+        on_a_list = {red_list.binomial(line) for path in red_list.LISTS.glob("*.txt") for line in path.read_text(encoding="utf-8").splitlines() if not line.startswith("#")}
+        sought = set(listen.LIST["sought"])
+        self.assertEqual({name for name in listen.SPECIES if red_list.binomial(name) in on_a_list} - sought, set())
+        self.assertLessEqual({"Psittacus erithacus", "Copsychus malabaricus"}, sought)
+        self.assertLessEqual(sought, set(listen.SPECIES))
 
 
 if __name__ == "__main__":

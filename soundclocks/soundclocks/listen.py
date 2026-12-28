@@ -9,33 +9,34 @@ HUMAN = "Homo sapiens_Human"
 VOICE = 0.01
 #: How likely a species has to be at a place, in any week of the year, to be named there.
 LIKELY = 0.03
-#: Which species may be named, and what the Red List says of those at risk (may_show.py).
-LIST = json.loads(pathlib.Path(__file__).with_name("may-show.json").read_text(encoding="utf-8"))
-SHOWN = frozenset([*LIST["names"], *LIST["at_risk"]])
+#: What the Red List says of every species the model knows (red_list.py). What is not in it is no wildlife species, and never named.
+LIST = json.loads(pathlib.Path(__file__).with_name("red-list.json").read_text(encoding="utf-8"))
+SPECIES: dict[str, str] = LIST["species"]
 #: A species in one of these is named at a recorder only where the model was this sure of it there at least once.
-THREATENED = frozenset({"VU", "EN", "CR"})
+THREATENED = frozenset({"VU", "EN", "CR", "EW", "EX"})
 SURE = 0.8
 
 
-def told(rows: list[dict]) -> list[dict]:
-    """A recorder's recordings with the names that are published, out of all that was named in them. A species at risk comes
-    with its category and with the Red List that says so: [scientific, English, score, second, {status, version, read}]."""
+def told(rows: list[dict], held_back=lambda latin: False) -> list[dict]:
+    """A recorder's recordings with the names that are published, out of all that was named in them: every species, but for
+    those that somebody asked to hold back (hold_back.py). One that is not of least concern comes with its status and with
+    the Red List that says so: [scientific, English, score, second, {status, version, read}]."""
     best: dict[str, float] = {}
     for latin, _, score, *_ in (name for row in rows for name in row["named"] or []):
         best[latin] = max(score, best.get(latin, 0))
 
     def may(latin: str) -> bool:
-        return latin in SHOWN and (LIST["at_risk"].get(latin) not in THREATENED or best[latin] >= SURE)
+        return latin in SPECIES and (SPECIES[latin] not in THREATENED or best[latin] >= SURE) and not held_back(latin)
 
     def said(latin: str) -> list[dict]:
-        return [{"status": LIST["at_risk"][latin], "version": LIST["version"], "read": LIST["read"]}] if latin in LIST["at_risk"] else []
+        return [] if SPECIES[latin] == "LC" else [{"status": SPECIES[latin], "version": LIST["version"], "read": LIST["read"]}]
 
     return [{**row, "named": None if row["named"] is None else [[*name[:4], *said(name[0])] for name in row["named"] if may(name[0])]} for row in rows]
 
 
 def gathered(rows, count: int) -> list[tuple[bool, tuple[tuple[str, float, float], ...]]]:
     """The model's rows, one for each three seconds and species, as each recording's: whether a voice may be in it, and each
-    species once, at the second it was surest of. Those that may not be shown are here too: `told` takes them out."""
+    species once, at the second it was surest of. `told` has which of them are published."""
     voices, best = [False] * count, [{} for _ in range(count)]
     for at, second, label, score in rows:
         if label == HUMAN:

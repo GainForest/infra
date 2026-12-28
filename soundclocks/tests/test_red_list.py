@@ -1,10 +1,9 @@
-import json
 import pathlib
 import tempfile
 import unittest
 from unittest import mock
 
-from soundclocks import lists, may_show
+from soundclocks import lists, red_list
 
 #: number, name, order, whose synonym it is, category, English name
 RED_LIST = [
@@ -20,6 +19,8 @@ RED_LIST = [
     ("10", "Otus obscurus", "STRIGIFORMES", "", "Data Deficient", "Little Known Owl"),
     ("11", "Otus obscurior", "STRIGIFORMES", "", "Near Threatened", "African Fish Eagle Owl"),
     ("12", "Otus alter", "STRIGIFORMES", "", "Endangered", "African Fish Eagle Owl"),
+    ("13", "Otus vetus", "STRIGIFORMES", "", "near threatened", "Old Owl"),
+    ("14", "Otus alter", "STRIGIFORMES", "3", "", ""),
 ]
 
 
@@ -28,7 +29,7 @@ class Judged(unittest.TestCase):
         made = tempfile.TemporaryDirectory()
         self.addCleanup(made.cleanup)
         folder = pathlib.Path(made.name)
-        taxa = [[number, name, "ANIMALIA", "CHORDATA", "", order, "", *name.split(), "", "species", "", "", whose] for number, name, order, whose, _, _ in RED_LIST]
+        taxa = [[number, name, "ANIMALIA", "CHORDATA", "", order, "", *name.split(), "", "species", "", "synonym" if whose else "accepted", whose] for number, name, order, whose, _, _ in RED_LIST]
         (folder / "taxon.txt").write_text("".join("\t".join(row) + "\n" for row in taxa))
         (folder / "distribution.txt").write_text("".join(f"{number}\t\tGlobal\t\t\t{category}\n" for number, _, _, _, category, _ in RED_LIST if category))
         (folder / "vernacularname.txt").write_text("".join(f"{number}\teng\t{name}\n" for number, _, _, _, _, name in RED_LIST if name))
@@ -36,39 +37,50 @@ class Judged(unittest.TestCase):
         (folder / "lists" / "sold.txt").write_text("# Where it is from.\nKittacincla malabarica\tWhite-rumped Shama\tCopsychus malabaricus\nCanis lupus\nLeiothrix lutea\n")
         (folder / "eml.xml").write_text("<citation>IUCN (2026). The IUCN Red List of Threatened Species. Version 2026-1. https://www.iucnredlist.org. Downloaded on 2026-07-28.</citation>")
         self.folder = folder
-        self.known = may_show.red_list(folder)
-        self.sought = may_show.Sought(folder / "lists", *self.known[:2])
+        self.known = red_list.red_list(folder)
+        self.sought = red_list.Sought(folder / "lists", *self.known[1:3])
 
-    def test_gives_each_name_its_category_and_leaves_out_what_is_sought_or_has_none(self):
+    def status(self, label):
+        return red_list.status_of(*label.split("_"), *self.known)
+
+    def test_gives_each_species_its_category_whoever_is_after_it(self):
         expected = {
-            "Haliaeetus vocifer_African Fish Eagle": ("LC", "Least Concern, may be shown"),
-            "Icthyophaga vocifer_African Fish Eagle": ("LC", "Least Concern, may be shown"),
-            "Ocyceros griseus_Malabar Grey Hornbill": ("VU", "Vulnerable, may be shown"),
-            "Leiothrix lutea_Red-billed Leiothrix": (None, "Vulnerable, on sold"),
-            "Psittacus erithacus_Grey Parrot": (None, "Endangered, a parrot"),
-            "Ara macao_Scarlet Macaw": (None, "Least Concern, a parrot"),
-            "Kittacincla malabarica_White-rumped Shama": (None, "Least Concern, on sold"),
-            "Canis lupus_Gray Wolf": (None, "Least Concern, on sold"),
-            "Otus obscurus_Little Known Owl": (None, "Data Deficient"),
-            "Otus alter_African Fish Eagle Owl": (None, "more than one category"),
-            "Siren_Siren": (None, "no species"),
-            "Nemo nusquam_Nobody's Bird": (None, "not on the Red List"),
+            "Haliaeetus vocifer_African Fish Eagle": "LC",
+            "Icthyophaga vocifer_African Fish Eagle": "LC",
+            "Ocyceros griseus_Malabar Grey Hornbill": "VU",
+            "Leiothrix lutea_Red-billed Leiothrix": "VU",
+            "Psittacus erithacus_Grey Parrot": "EN",
+            "Ara macao_Scarlet Macaw": "LC",
+            "Otus obscurus_Little Known Owl": "DD",
+            "Otus vetus_Old Owl": "NT",
         }
-        self.assertEqual({label: may_show.judged(label, *self.known, self.sought) for label in expected}, expected)
+        self.assertEqual({label: self.status(label) for label in expected}, expected)
 
-    def test_knows_a_species_on_a_list_by_any_of_its_names(self):
+    def test_never_takes_one_that_is_not_on_the_list_for_one_of_least_concern(self):
+        self.assertEqual(self.status("Nemo nusquam_Nobody's Bird"), "none")
+
+    def test_goes_by_the_name_the_red_list_uses_itself_before_a_synonym_and_by_the_english_one_last(self):
+        self.assertEqual(self.status("Otus alter_African Fish Eagle"), "EN")
+        self.assertEqual(self.status("Novus nominatus_White-rumped Shama"), "LC")
+        # Two species there have this English name, and neither the scientific one: the most at risk, so that it is not said to be safer.
+        self.assertEqual(self.status("Novus nominatus_African Fish Eagle Owl"), "EN")
+
+    def test_knows_what_is_no_wildlife_species(self):
+        self.assertEqual([red_list.is_species(label) for label in ("Siren_Siren", "Gun_Gun", "Homo sapiens_Human", "", "Ara macao_Scarlet Macaw")], [False, False, False, False, True])
+
+    def test_knows_a_species_on_a_list_by_any_of_its_names_and_every_parrot(self):
+        why = lambda label: red_list.sought_by(*label.split("_"), *self.known[1:], self.sought)
         for label in ("Copsychus malabaricus_White-rumped Shama", "Copsychus malabaricus_Another Name", "Novus nominatus_White-rumped shama"):
-            self.assertIsNone(may_show.judged(label, *self.known, self.sought)[0], label)
-        self.assertEqual(self.sought.lists("Novus nominatus", "Another Name", {"1"}), ["sold"])
+            self.assertEqual(why(label), "sold", label)
+        self.assertEqual((why("Ara macao_Scarlet Macaw"), why("Ocyceros griseus_Malabar Grey Hornbill")), ("a parrot", None))
 
-    def test_lists_a_name_with_two_labels_only_where_both_say_the_same(self):
-        verdicts = {"Avis prima_One": ("LC", ""), "Avis prima_Other": (None, ""), "Avis altera_One": ("VU", ""), "Avis altera_Other": ("VU", ""), "Avis tertia_One": ("LC", ""), "Avis quarta_One": ("LC", ""), "Avis quarta_Other": ("NT", "")}
-        self.assertEqual(may_show.listed(verdicts), (["Avis tertia"], {"Avis altera": "VU"}))
+    def test_gives_a_name_with_two_labels_the_status_most_at_risk(self):
+        self.assertEqual(red_list.listed({"Avis prima_One": "NT", "Avis prima_Other": "LC", "Avis altera_One": "none"}), {"Avis prima": "NT", "Avis altera": "none"})
 
     def test_says_which_red_list_it_is(self):
-        self.assertEqual(may_show.edition(self.folder), {"version": "2026-1", "read": "2026-07-28"})
+        self.assertEqual(red_list.edition(self.folder), {"version": "2026-1", "read": "2026-07-28"})
         (self.folder / "eml.xml").write_text("<citation>Another checklist</citation>")
-        self.assertRaises(SystemExit, may_show.edition, self.folder)
+        self.assertRaises(SystemExit, red_list.edition, self.folder)
 
 
 class MuchTraded(unittest.TestCase):
@@ -87,12 +99,6 @@ class Appendix(unittest.TestCase):
     def test_knows_a_species_whose_genus_is_written_twice(self):
         self.assertEqual(lists.species_of("Antigone", "antigone canadensis"), ["Antigone antigone", "Antigone canadensis"])
         self.assertEqual(lists.species_of("Antigone", "vipio"), ["Antigone vipio"])
-
-    def test_may_not_be_shown(self):
-        named = json.loads(pathlib.Path(may_show.__file__).with_name("may-show.json").read_text(encoding="utf-8"))
-        named = [*named["names"], *named["at_risk"]]
-        on = {may_show.binomial(line) for line in (may_show.LISTS / "cites-appendix-1.txt").read_text(encoding="utf-8").splitlines() if not line.startswith("#")}
-        self.assertEqual([name for name in named if may_show.binomial(name) in on], [])
 
     def test_an_empty_download_leaves_the_list_as_it_was(self):
         with tempfile.TemporaryDirectory() as made, mock.patch.object(lists, "OUT", pathlib.Path(made)):

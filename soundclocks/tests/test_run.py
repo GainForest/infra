@@ -6,13 +6,13 @@ from unittest import mock
 
 import numpy as np
 
-from soundclocks import photos, run, web
+from soundclocks import hold_back, photos, run, web
 from soundclocks.look import Recorder, Recording
 from soundclocks.state import MOST_DAYS, State
 from soundclocks.tables import LeftOut, Refused
 
 DID = "did:plc:madeupforest"
-BIRD, SOUGHT, FAR = "Pycnonotus barbatus_Common Bulbul", "Psittacus erithacus_Grey Parrot", "Turdus merula_Eurasian Blackbird"
+BIRD, PARROT, FAR = "Pycnonotus barbatus_Common Bulbul", "Psittacus erithacus_Grey Parrot", "Turdus merula_Eurasian Blackbird"
 HORNBILL = "Ocyceros griseus_Malabar Grey Hornbill"
 
 
@@ -70,11 +70,11 @@ class Runs(unittest.TestCase):
             raise self.lost[one.key]
         return b""
 
-    def go(self, found: Recorder, number=27, torn=frozenset()):
+    def go(self, found: Recorder, number=27, torn=frozenset(), hold=""):
         with mock.patch.object(web, "recording", side_effect=lambda url: self.fetch(recording(url.rsplit("/", 1)[1]))), \
              mock.patch.object(run.sound, "read_wav", return_value=(np.zeros(4, "<i2"), 48_000)), \
              mock.patch.object(run.sound, "loudness", return_value=[1, 2, 3, 4, 5]), contextlib.redirect_stdout(io.StringIO()):
-            it = run.Run(self.state, self.tables, number, self.ear, lambda spot: "Africa/Kampala", threads=2, torn=torn)
+            it = run.Run(self.state, self.tables, number, self.ear, lambda spot: "Africa/Kampala", threads=2, torn=torn, held_back=hold_back.HoldBack(hold))
             it.one(found, "2026-12-30T00:00:00+00:00")
         return it
 
@@ -172,17 +172,34 @@ class Runs(unittest.TestCase):
     def names(self):
         return [[name[1] for name in row["named"]] for row in self.tables.up[(DID, "ridge")][1]]
 
-    def test_take_in_a_changed_list_without_listening_again(self):
-        with mock.patch.object(self.ear, "hear", return_value=[(False, ((BIRD, 0.9, 0.0), (SOUGHT, 0.9, 0.0)))]) as hear:
+    def test_hold_a_species_back_and_show_it_again_without_listening_again(self):
+        with mock.patch.object(self.ear, "hear", return_value=[(False, ((BIRD, 0.9, 0.0), (PARROT, 0.9, 0.0)))]) as hear:
             self.go(recorder("one"))
-            self.assertEqual(self.names(), [["Common Bulbul"]])
-            with mock.patch.object(run.listen, "SHOWN", frozenset({"Psittacus erithacus"})), mock.patch.dict(run.listen.LIST, at_risk={"Psittacus erithacus": "EN"}):
-                self.go(recorder("one"))
-                self.assertEqual(self.tables.up[(DID, "ridge")][1][0]["named"][0][4]["status"], "EN")
-                self.assertEqual(self.names(), [["Grey Parrot"]])
-            self.go(recorder("one"))
-            self.assertEqual(self.names(), [["Common Bulbul"]])
+            self.assertEqual(self.names(), [["Common Bulbul", "Grey Parrot"]])
+            for hold in ("trade-lists", "Psittacus erithacus", f"{DID} trade-lists", f"{DID} Psittacus erithacus"):
+                self.go(recorder("one"), hold=hold)
+                self.assertEqual(self.names(), [["Common Bulbul"]], hold)
+                self.go(recorder("one"), hold="did:plc:another trade-lists")
+                self.assertEqual(self.names(), [["Common Bulbul", "Grey Parrot"]], hold)
         self.assertEqual((hear.call_count, self.fetched), (1, ["one"]))
+
+    def test_hold_a_species_back_while_a_new_recording_cannot_be_fetched(self):
+        with mock.patch.object(self.ear, "hear", return_value=[(False, ((BIRD, 0.9, 0.0), (PARROT, 0.9, 0.0)))]):
+            self.go(recorder("one"))
+        self.lost["two"] = web.Failed("HTTP 503")
+        self.assertFalse(self.go(recorder("one", "two"), hold=f"{DID} trade-lists").whole)
+        self.assertEqual((self.shown(), self.names()), (["one"], [["Common Bulbul"]]))
+        # Without a wish, what is up stays as it is.
+        before = self.tables.up[(DID, "ridge")]
+        self.go(recorder("one", "two"))
+        self.assertIs(self.tables.up[(DID, "ridge")], before)
+
+    def test_take_in_a_changed_status_without_listening_again(self):
+        with mock.patch.object(self.ear, "hear", return_value=[(False, ((BIRD, 0.9, 0.0),))]) as hear:
+            self.go(recorder("one"))
+            with mock.patch.dict(run.listen.SPECIES, {"Pycnonotus barbatus": "NT"}):
+                self.go(recorder("one"))
+        self.assertEqual((self.tables.up[(DID, "ridge")][1][0]["named"][0][4]["status"], hear.call_count), ("NT", 1))
 
     def test_name_a_threatened_species_only_once_the_model_was_sure_of_it_at_that_recorder(self):
         with mock.patch.object(self.ear, "hear", side_effect=[[(False, ((HORNBILL, 0.6, 0.0),))], [(False, ((HORNBILL, 0.85, 0.0),))]]):
