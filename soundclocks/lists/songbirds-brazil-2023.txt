@@ -1,0 +1,47 @@
+# The 45 species in table 1 of Ferrari et al. (2023), the songbirds most seized in the Atlantic Forest of Brazil, typed over from
+# doi.org/10.3389/ffgc.2023.930668 (CC BY 4.0).
+Agelasticus thilius	Yellow-winged Blackbird
+Cacicus cela	Yellow-rumped Cacique
+Cacicus chrysopterus	Golden-winged Cacique
+Carduelis magellanica	Hooded Siskin	Spinus magellanicus; Sporagra magellanica
+Chrysomus ruficapillus	Chestnut-capped Blackbird
+Coryphospingus cucullatus	Red-crested Finch
+Crithagra mozambica	Yellow-fronted Canary	Serinus mozambicus
+Cyanocorax chrysops	Plush-crested Jay
+Cyanoloxia brissoni	Ultramarine Grosbeak	Cyanoloxia brissonii; Cyanocompsa brissonii
+Estrilda astrild	Common Waxbill
+Euphonia violacea	Violaceous Euphonia
+Furnarius rufus	Rufous Hornero
+Gnorimopsar chopi	Chopi Blackbird
+Icterus jamacaii	Campo Troupial
+Icterus pyrrhopterus	Variable Oriole
+Mimus saturninus	Chalk-browed Mockingbird
+Paroaria coronata	Red-crested Cardinal
+Paroaria dominicana	Red-cowled Cardinal
+Pitangus sulphuratus	Great Kiskadee
+Ramphocelus bresilius	Brazilian Tanager	Ramphocelus bresilia
+Saltator fuliginosus	Black-throated Grosbeak
+Saltator maxillosus	Thick-billed Saltator
+Saltator similis	Green-winged Saltator
+Saltatricula atricollis	Black-throated Saltator	Saltator atricollis
+Sicalis flaveola	Saffron Finch
+Sicalis luteola	Grassland Yellow-finch
+Sporophila albogularis	White-throated Seedeater
+Sporophila angolensis	Chestnut-bellied Seed-finch	Oryzoborus angolensis
+Sporophila bouvreuil	Copper Seedeater
+Sporophila caerulescens	Double-collared Seedeater
+Sporophila collaris	Rusty-collared Seedeater
+Sporophila frontalis	Buffy-fronted Seedeater
+Sporophila lineola	Lined Seedeater
+Sporophila maximiliani	Great-billed Seed-finch	Oryzoborus maximiliani
+Sporophila nigricollis	Yellow-bellied Seedeater
+Sporophila plumbea	Plumbeous Seedeater
+Stephanophorus diadematus	Diademed Tanager
+Tachyphonus coronatus	Ruby-crowned Tanager
+Tangara sayaca	Sayaca Tanager	Thraupis sayaca
+Tangara seledon	Green-headed Tanager
+Turdus flavipes	Yellow-legged Thrush
+Turdus leucomelas	Pale-breasted Thrush
+Turdus rufiventris	Rufous-bellied Thrush
+Volatinia jacarina	Blue-black Grassquit
+Zonotrichia capensis	Rufous-collared Sparrow
