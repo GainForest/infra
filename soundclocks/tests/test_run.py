@@ -51,6 +51,9 @@ class FakeTables:
             raise Refused("HTTP 500")
         self.up[(account, key)] = (head, rows)
 
+    def recordings(self, account, key):
+        return self.up[(account, key)][1]
+
     def take_down(self, account, key):
         del self.up[(account, key)]
 
@@ -66,11 +69,11 @@ class Runs(unittest.TestCase):
             raise self.lost[one.key]
         return b""
 
-    def go(self, found: Recorder, number=27):
+    def go(self, found: Recorder, number=27, torn=frozenset()):
         with mock.patch.object(web, "recording", side_effect=lambda url: self.fetch(recording(url.rsplit("/", 1)[1]))), \
              mock.patch.object(run.sound, "read_wav", return_value=(np.zeros(4, "<i2"), 48_000)), \
              mock.patch.object(run.sound, "loudness", return_value=[1, 2, 3, 4, 5]), contextlib.redirect_stdout(io.StringIO()):
-            it = run.Run(self.state, self.tables, number, self.ear, lambda spot: "Africa/Kampala", threads=2)
+            it = run.Run(self.state, self.tables, number, self.ear, lambda spot: "Africa/Kampala", threads=2, torn=torn)
             it.one(found, "2026-12-30T00:00:00+00:00")
         return it
 
@@ -148,6 +151,23 @@ class Runs(unittest.TestCase):
         self.assertTrue(self.go(recorder("one")).whole)
         self.assertEqual(self.ear.heard, 1)
 
+    def test_keep_a_recording_the_index_could_not_give_and_add_the_new_ones(self):
+        self.go(recorder("one", "two"))
+        before = self.tables.recordings(DID, "ridge")[0]
+        self.go(recorder("two", "three"), torn={(DID, "one"), ("did:plc:another", "two")})
+        self.assertEqual(sorted(self.shown()), ["one", "three", "two"])
+        self.assertIn(before, self.tables.recordings(DID, "ridge"))
+        # One that is not there any more goes, as before.
+        self.go(recorder("two", "three"))
+        self.assertEqual(self.shown(), ["two", "three"])
+
+    def test_leave_what_is_up_where_the_index_gave_none_that_can_be_drawn(self):
+        self.go(recorder("one"))
+        self.lost = {"short": web.Gone("HTTP 404")}
+        self.assertEqual(self.go(recorder("short"), torn={(DID, "one")}).empty, set())
+        self.assertEqual(self.shown(), ["one"])
+        self.assertEqual(self.go(recorder("short")).empty, {(DID, "ridge")})
+
     def test_drop_a_name_that_may_no_longer_be_shown(self):
         with mock.patch.object(self.ear, "hear", return_value=[(False, ((AT_RISK, 0.9, 0.0), (BIRD, 0.9, 0.0)))]):
             self.go(recorder("one"))
@@ -171,7 +191,7 @@ class TakingDown(unittest.TestCase):
         self.assertEqual(self.left([*others, *((DID, str(n)) for n in range(19))], others)[0], set(others))
 
     def test_leaves_all_up_and_goes_on_where_a_great_many_are_gone(self):
-        for held, there in (([(DID, str(n)) for n in range(30)], [(DID, "0")]), ([(f"did:plc:{n}", "one") for n in range(30)], [])):
+        for held, there in (([(DID, str(n)) for n in range(30)], [(DID, "0")]), ([(DID, str(n)) for n in range(30)], [(DID, "new")]), ([(f"did:plc:{n}", "one") for n in range(30)], [])):
             up, log = self.left(held, there)
             self.assertEqual(up, set(held))
             self.assertIn("not_taken_down", log)
@@ -184,9 +204,10 @@ class Listing(unittest.TestCase):
         self.addCleanup(state.db.close)
         for unnamed, unread, there in ((0, 0, set()), (0, 1, {(DID, "ridge")}), (1, 0, {(DID, "ridge"), (DID, "torn")})):
             names = [deployment("ridge"), deployment("torn")]
-            answers = [([deployment("ridge")], unnamed), ([], unread), (names, 0)]
+            answers = [([deployment("ridge")], unnamed), ([], unread), *([(names, 0)] if unnamed else []), ([{"uri": f"at://{DID}/app.gainforest.ac.audio/one"}], 0)]
             with mock.patch.object(run.look, "every", side_effect=answers), contextlib.redirect_stdout(io.StringIO()):
-                self.assertEqual(run.listed(state, set(), None)[0], there)
+                found = run.listed(state, set(), None)
+                self.assertEqual((found[0], found[3]), (there, {(DID, "one")} if unread else set()))
 
 
 class Photographs(unittest.TestCase):

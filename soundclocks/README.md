@@ -6,7 +6,7 @@ and the species a computer named. Nobody has to press anything. It publishes to
 GainForest's own tables, which gainforest-app reads while its setting
 `SOUNDCLOCKS` is `true`. It writes no public record.
 
-**It is installed and running nowhere yet.** David says when.
+It has run on **bumi-1** since 28 December 2026, in `~/Services/soundclocks`.
 
 ## What a run does
 
@@ -85,15 +85,16 @@ itself, in every country. To renew it, about once a year:
 
 ```sh
 curl -fLO https://hosted-datasets.gbif.org/datasets/iucn/iucn-latest.zip && unzip iucn-latest.zip -d iucn
-mkdir -p trade && pip install openpyxl
+set -e   # a download or a list that fails stops the rest
+mkdir -p trade && .venv/bin/python -m pip install openpyxl
 curl -fL -o trade/appendix-1.csv 'https://www.speciesplus.net/species/exports/download?data_type=Listings&filters%5Bdesignation%5D=cites&filters%5Bappendices%5D%5B%5D=I'
 curl -fL -o trade/appendix-2.csv 'https://www.speciesplus.net/species/exports/download?data_type=Listings&filters%5Bdesignation%5D=cites&filters%5Bappendices%5D%5B%5D=II'
 curl -fL -A Mozilla/5.0 -o trade/songbirds.xlsx https://ars.els-cdn.com/content/image/1-s2.0-S2352340921003772-mmc1.xlsx
 curl -fL -A Mozilla/5.0 -o trade/synonyms.xlsx https://ars.els-cdn.com/content/image/1-s2.0-S2352340921003772-mmc3.xlsx
 # cites.org refuses curl, so this is the Internet Archive's copy of the file.
 curl -fL -o trade/long-list.xlsx 'https://web.archive.org/web/20251224182223id_/https://cites.org/sites/default/files/common/docs/meeting_info/songbirds/Supplementary%20material%20S1%20Table%20of%20priority%20songbirds.xlsx'
-python soundclocks/lists.py trade                # writes four of the lists
-python soundclocks/may_show.py iucn labels.txt   # labels.txt: the model's species list, one a line
+.venv/bin/python soundclocks/lists.py trade                # writes four of the lists
+.venv/bin/python soundclocks/may_show.py iucn labels.txt   # labels.txt: the model's species list, one a line
 ```
 
 `songbirds-asia-2025.txt` and `songbirds-brazil-2023.txt` are typed over from the
@@ -131,7 +132,7 @@ It takes effect at once in the tables, and this job publishes nothing of it unti
 
 ## Where it runs, and how long
 
-Meant for **bumi-1**. bumi-0 answers the index for every app, and this takes most
+On **bumi-1**. bumi-0 answers the index for every app, and this takes most
 of a Mac mini's cores while it listens. GitHub Actions is off, and Vercel's
 functions are too short and have no place for the model.
 
@@ -144,9 +145,13 @@ recordings, original files fetched over the internet:
 | The whole job, while others used the machine too | 7,900 to 8,300 in an hour | |
 | The middle round of 15 to 25 | 9,842 | 0.9 to 1.3 |
 | The largest round so far | 23,799 | 2.2 to 3 |
-| The first run, everything there is on 24 December 2026 | 126,943 | 11.5 to 16, in as many pieces as it takes |
+| The first run, on 27 December 2026, with 103,839 of them listened to before | 126,121 | 6.8 |
 
-Listing the index comes on top: 11 and 25 minutes, the two times it was tried on 26 December.
+Listing the index comes on top: 11 and 25 minutes on 26 December, under one minute since.
+
+BirdNET 3.0 had listened to most recordings on 24 and 25 December, in a run of the lab's own.
+`first-run.py` took those results and fetched the files for their loudness alone. It is kept as a
+record of how the first soundclocks were made: `earlier/`, which it reads, is on bumi-1 only.
 
 It takes about 4 GB of memory and 1 GB of disk (the models, the Python packages and
 its own notes, about 0.6 KB a recording). No recording is written to the disk.
@@ -156,5 +161,6 @@ It costs nothing but the power: R2 charges nothing for what is fetched.
 
 One JSON object a line in `logs/soundclocks.log`: `listed`, `worked`, `published`,
 `waits` (recordings that could not be fetched), `left_out`, `taken_down`,
-`not_taken_down`, `unread`, `done`.
+`not_taken_down`, `unread`, `kept` (nothing the index gave can be drawn, and what is up is still there), `done`.
 It names accounts and recorders, never a species. The exit code is 1 when something is left for the next run.
+It is 0 after `not_taken_down` too: what may be gone is looked at again after the next round, or with `--now`.

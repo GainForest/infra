@@ -75,9 +75,11 @@ class Appendix(unittest.TestCase):
 
     def test_an_empty_download_leaves_the_list_as_it_was(self):
         with tempfile.TemporaryDirectory() as made, mock.patch.object(lists, "OUT", pathlib.Path(made)):
+            was = pathlib.Path(made) / "one.txt"
+            was.write_text("Turdus merula\n", encoding="utf-8")
             with self.assertRaises(SystemExit):
                 lists.write("one.txt", "", {})
-            self.assertEqual(list(pathlib.Path(made).iterdir()), [])
+            self.assertEqual([(one.name, one.read_text(encoding="utf-8")) for one in pathlib.Path(made).iterdir()], [("one.txt", "Turdus merula\n")])
 
 
 class OtherNames(unittest.TestCase):

@@ -24,7 +24,7 @@ from .look import Recorder, Recording
 from .state import PIPELINE, Settled, State
 from .tables import LeftOut, Refused, Tables
 
-RECORDER = "appGainforestAcDeployment"
+RECORDER, RECORDING = "appGainforestAcDeployment", "appGainforestAcAudio"
 #: The most files, and bytes of sound, in one batch. Two are held in memory at once.
 BATCH, BATCH_BYTES = 90, 700_000_000
 #: The most of what is up that may be gone at once, a community that left whole counted as one. More is taken for a fault of the index.
@@ -125,7 +125,7 @@ def take_down(held: set[tuple[str, str]], there: set[tuple[str, str]], tables: T
     says so, and the run goes on, as stopping here would have it list everything again every hour. The next round's asks again.
     One taken down by mistake is back after the next run, with nothing worked out again."""
     gone = held - there
-    left = {account for account, _ in gone} - {account for account, _ in held & there}
+    left = {account for account, _ in gone} - {account for account, _ in there}
     if len(left) + sum(account not in left for account, _ in gone) > max(2, len(held) * MOST_GONE):
         return say("not_taken_down", gone=len(gone), held=len(held))
     for account, key in sorted(gone):
@@ -152,11 +152,20 @@ def add_photos(names: set[str], tables: Tables, state: State) -> None:
 class Run:
     """One run over every recorder. `whole` is whether all there was is settled and published."""
 
-    def __init__(self, state: State, tables: Tables, number: int, ear, zone_of, threads: int = 6):
+    def __init__(self, state: State, tables: Tables, number: int, ear, zone_of, threads: int = 6, torn: set[tuple[str, str]] = frozenset()):
+        self.torn = torn
         self.state, self.tables, self.number, self.ear, self.zone_of, self.threads = state, tables, number, ear, zone_of, threads
         self.held, self.names, self.whole = tables.held(), set(), True
         #: Recorders with nothing left to draw, once every recording of theirs is settled.
         self.empty: set[tuple[str, str]] = set()
+
+    def still_there(self, recorder: Recorder) -> list[dict]:
+        """What is up of a recorder's recordings that are still there and the index could not give this time: they stay as they are."""
+        at = (recorder.account, recorder.key)
+        if at not in self.held or not any(account == recorder.account for account, _ in self.torn):
+            return []
+        kept = [row for row in self.tables.recordings(*at) if (recorder.account, row["recording"]) in self.torn]
+        return [{**row, "named": [name for name in row["named"] or [] if listen.may_show(f"{name[0]}_")] if recorder.spot else None} for row in kept]
 
     def one(self, recorder: Recorder, listed_at: str) -> None:
         contents = [one.content for one in recorder.recordings]
@@ -170,10 +179,13 @@ class Run:
             self.whole = False
             return say("waits", **at, not_fetched=len(contents) - len(settled))
         made = soundclock(recorder, settled, self.number, listed_at, self.ear, self.zone_of)
+        torn = self.still_there(recorder)
+        if made is None and torn:
+            return say("kept", **at, unread=len(torn))
         if made is None:
             self.empty.add((recorder.account, recorder.key))
             return say("nothing_to_draw", **at)
-        head, rows = made
+        head, rows = made[0], made[1] + torn
         self.names |= {name[0] for row in rows for name in row["named"] or []}
         digest = digest_of(head, rows)
         if (recorder.account, recorder.key) in self.held and self.state.digest(recorder.account, recorder.key) == digest:
@@ -189,19 +201,21 @@ class Run:
         return say("published", **at, recordings=len(rows), named=recorder.spot is not None)
 
 
-def listed(state: State, out: set[str], only: str | None) -> tuple[set[tuple[str, str]], list[Recorder], dict[str, int]]:
-    """The recorders that may have a soundclock, those this run is for, and how many recordings each has that are new here. Fewest first, so a long run shows something early."""
+def listed(state: State, out: set[str], only: str | None) -> tuple[set[tuple[str, str]], list[Recorder], dict[str, int], set[tuple[str, str]]]:
+    """The recorders that may have a soundclock, those this run is for, how many recordings each has that are new here, and the
+    recordings the index has and could not give. Fewest first, so a long run shows something early."""
     deployments, unnamed = look.every(RECORDER, look.RECORDERS)
-    records, unread = look.every("appGainforestAcAudio", look.RECORDINGS)
+    records, unread = look.every(RECORDING, look.RECORDINGS)
     found = look.recorders(deployments, records)
     there = {(one.account, one.key) for one in found}
     if unnamed or unread:
         # One of what the index could not give may be a recorder's, or its last recording: whoever is still there keeps what is up.
         there |= {look.parts(uri) for uri in look.standing(deployments, unnamed, RECORDER)}
         say("unread", recorders=unnamed, recordings=unread)
+    torn = {look.parts(uri) for uri in look.standing(records, unread, RECORDING) - {row["uri"] for row in records}} if unread else set()
     mine = [one for one in found if one.account not in out and only in (None, one.account)]
     new = {one.key: len(one.recordings) - len(state.of([each.content for each in one.recordings])) for one in mine}
-    return there, sorted(mine, key=lambda one: new[one.key]), new
+    return there, sorted(mine, key=lambda one: new[one.key]), new, torn
 
 
 def main() -> int:
@@ -231,7 +245,7 @@ def go(args: argparse.Namespace, state: State) -> int:
         return 0
     tables = None if args.plan else Tables()
     began, listed_at = time.monotonic(), now().isoformat(timespec="seconds")
-    there, mine, new = listed(state, tables.left_out() if tables else set(), args.only)
+    there, mine, new, torn = listed(state, tables.left_out() if tables else set(), args.only)
     say("listed", round=number, recorders=len(mine), recordings=sum(len(one.recordings) for one in mine), new=sum(new.values()), without_a_place=sum(one.spot is None for one in mine))
     if tables is None:
         return 0
@@ -242,7 +256,7 @@ def go(args: argparse.Namespace, state: State) -> int:
         return get_tz(spot[1], spot[0])
 
     with listen.Ear(int(os.environ.get("SOUNDCLOCKS_WORKERS") or 5)) as ear:
-        run = Run(state, tables, number, ear, zone_of)
+        run = Run(state, tables, number, ear, zone_of, torn=torn)
         for recorder in mine:
             run.one(recorder, listed_at)
     if args.only is None:
