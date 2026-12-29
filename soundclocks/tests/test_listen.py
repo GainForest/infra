@@ -4,7 +4,7 @@ from unittest import mock
 from soundclocks import listen, red_list
 
 BIRD, OTHER = "Pycnonotus barbatus_Common Bulbul", "Turdus pelios_African Thrush"
-NEAR, HORNBILL, PARROT = "Pellorneum rostratum_White-chested Babbler", "Ocyceros griseus_Malabar Grey Hornbill", "Psittacus erithacus_Grey Parrot"
+NEAR, HORNBILL, PARROT = "Pellorneum rostratum_White-chested Babbler", "Bucorvus leadbeateri_Southern Ground-Hornbill", "Nestor notabilis_Kea"
 
 
 def told(*recordings):
@@ -36,21 +36,17 @@ class Told(unittest.TestCase):
         return {"status": short, "version": listen.LIST["version"], "read": listen.LIST["read"]}
 
     def test_a_species_at_risk_comes_with_its_category_and_the_red_list_that_says_so_and_a_common_one_with_neither(self):
-        self.assertEqual(told({BIRD: 0.6, HORNBILL: 0.9, NEAR: 0.5}), [[["Pycnonotus barbatus", "Common Bulbul", 0.6, 0.0], ["Ocyceros griseus", "Malabar Grey Hornbill", 0.9, 0.0, self.status("VU")], ["Pellorneum rostratum", "White-chested Babbler", 0.5, 0.0, self.status("NT")]]])
+        self.assertEqual(told({BIRD: 0.6, HORNBILL: 0.9, NEAR: 0.5}), [[["Pycnonotus barbatus", "Common Bulbul", 0.6, 0.0], ["Bucorvus leadbeateri", "Southern Ground-Hornbill", 0.9, 0.0, self.status("VU")], ["Pellorneum rostratum", "White-chested Babbler", 0.5, 0.0, self.status("NT")]]])
         self.assertRegex(listen.LIST["version"], r"^\d{4}-\d+$")
         self.assertRegex(listen.LIST["read"], r"^\d{4}-\d{2}-\d{2}$")
 
-    def test_a_threatened_species_needs_one_guess_of_0_8_at_the_recorder_and_then_all_its_guesses_are_there(self):
-        self.assertEqual(told({HORNBILL: 0.79}, {HORNBILL: 0.6}), [[], []])
-        self.assertEqual([len(one) for one in told({HORNBILL: 0.8}, {HORNBILL: 0.5}, {})], [1, 1, 0])
-
-    def test_every_other_species_is_there_from_0_5_and_says_so_where_its_status_is_not_known(self):
-        for label, status in ((NEAR, "NT"), ("Orcinus orca_Orca", "DD"), ("Troglodytes musculus_Southern House Wren", "unclear"), ("Cicadatra atra_Black Sorrow Cicada", "none")):
+    def test_every_species_is_there_from_0_5_with_its_score_whatever_its_status(self):
+        for label, status in ((HORNBILL, "VU"), (PARROT, "EN"), ("Pycnonotus zeylanicus_Straw-headed Bulbul", "CR"), (NEAR, "NT"), ("Orcinus orca_Orca", "DD"), ("Troglodytes musculus_Southern House Wren", "unclear"), ("Cicadatra atra_Black Sorrow Cicada", "none")):
             self.assertEqual(told({label: listen.CUTOFF}), [[[*label.split("_"), listen.CUTOFF, 0.0, self.status(status)]]], label)
 
     def test_says_again_what_was_published_before_with_the_category_of_now(self):
         old = {"status": "EN", "version": "2020-1", "read": "2020-01-01"}
-        self.assertEqual(listen.told([{"named": [["Ocyceros griseus", "Malabar Grey Hornbill", 0.9, 0.0, old]]}]), [{"named": [["Ocyceros griseus", "Malabar Grey Hornbill", 0.9, 0.0, self.status("VU")]]}])
+        self.assertEqual(listen.told([{"named": [["Bucorvus leadbeateri", "Southern Ground-Hornbill", 0.9, 0.0, old]]}]), [{"named": [["Bucorvus leadbeateri", "Southern Ground-Hornbill", 0.9, 0.0, self.status("VU")]]}])
 
     def test_names_nothing_where_nobody_said_where_the_recorder_stands(self):
         self.assertEqual(told(None), [None])
@@ -85,7 +81,7 @@ class Shown(unittest.TestCase):
         on_a_list = {red_list.binomial(line) for path in red_list.LISTS.glob("*.txt") for line in path.read_text(encoding="utf-8").splitlines() if not line.startswith("#")}
         sought = set(listen.LIST["sought"])
         self.assertEqual({name for name in listen.SPECIES if red_list.binomial(name) in on_a_list} - sought, set())
-        self.assertLessEqual({"Psittacus erithacus", "Copsychus malabaricus"}, sought)
+        self.assertLessEqual({"Nestor notabilis", "Copsychus malabaricus"}, sought)
         self.assertLessEqual(sought, set(listen.SPECIES))
 
 

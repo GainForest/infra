@@ -12,22 +12,16 @@ LIKELY = 0.03
 #: What the Red List says of every species the model knows (red_list.py). What is not in it is no wild animal, and never named.
 LIST = json.loads(pathlib.Path(__file__).with_name("red-list.json").read_text(encoding="utf-8"))
 SPECIES: dict[str, str] = LIST["species"]
-#: A species in one of these is named at a recorder only where the model was this sure of it there at least once. Every other one,
-#: Near Threatened too, is named from CUTOFF (David, 28 December 2026).
-THREATENED = frozenset({"VU", "EN", "CR", "EW", "EX"})
-SURE = 0.8
 
 
 def told(rows: list[dict], held_back=lambda latin: False) -> list[dict]:
-    """A recorder's recordings with the names that are published, out of all that was named in them: every species, but for
-    those that somebody asked to hold back (hold_back.py). One that is not of least concern comes with its status and with
-    the Red List that says so: [scientific, English, score, second, {status, version, read}]."""
-    best: dict[str, float] = {}
-    for latin, _, score, *_ in (name for row in rows for name in row["named"] or []):
-        best[latin] = max(score, best.get(latin, 0))
+    """A recorder's recordings with the names that are published, out of all that was named in them: every species from
+    CUTOFF, whatever its status (David, 28 December 2026), but for those that somebody asked to hold back (hold_back.py). One
+    that is not of least concern comes with its status and with the Red List that says so: [scientific, English, score,
+    second, {status, version, read}]."""
 
     def may(latin: str) -> bool:
-        return latin in SPECIES and (SPECIES[latin] not in THREATENED or best[latin] >= SURE) and not held_back(latin)
+        return latin in SPECIES and not held_back(latin)
 
     def said(latin: str) -> list[dict]:
         return [] if SPECIES[latin] == "LC" else [{"status": SPECIES[latin], "version": LIST["version"], "read": LIST["read"]}]

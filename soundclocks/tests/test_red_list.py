@@ -12,10 +12,10 @@ RED_LIST = [
     ("2", "Ara macao", "PSITTACIFORMES", "", "Least Concern", "Scarlet Macaw"),
     ("3", "Haliaeetus vocifer", "ACCIPITRIFORMES", "", "Least Concern", "African Fish-eagle"),
     ("4", "Icthyophaga vocifer", "ACCIPITRIFORMES", "3", "", ""),
-    ("5", "Psittacus erithacus", "PSITTACIFORMES", "", "Endangered", "Grey Parrot"),
+    ("5", "Nestor notabilis", "PSITTACIFORMES", "", "Endangered", "Kea"),
     ("6", "Canis lupus", "CARNIVORA", "", "Least Concern", "Grey Wolf"),
     ("7", "Siren lacertina", "CAUDATA", "", "Least Concern", "Siren"),
-    ("8", "Ocyceros griseus", "BUCEROTIFORMES", "", "Vulnerable", "Malabar Grey Hornbill"),
+    ("8", "Bucorvus leadbeateri", "BUCEROTIFORMES", "", "Vulnerable", "Southern Ground-Hornbill"),
     ("9", "Leiothrix lutea", "PASSERIFORMES", "", "Vulnerable", "Red-billed Leiothrix"),
     ("10", "Otus obscurus", "STRIGIFORMES", "", "Data Deficient", "Little Known Owl"),
     ("11", "Otus obscurior", "STRIGIFORMES", "", "Near Threatened", "African Fish Eagle Owl"),
@@ -50,9 +50,9 @@ class Judged(unittest.TestCase):
         expected = {
             "Haliaeetus vocifer_African Fish Eagle": "LC",
             "Icthyophaga vocifer_African Fish Eagle": "LC",
-            "Ocyceros griseus_Malabar Grey Hornbill": "VU",
+            "Bucorvus leadbeateri_Southern Ground-Hornbill": "VU",
             "Leiothrix lutea_Red-billed Leiothrix": "VU",
-            "Psittacus erithacus_Grey Parrot": "EN",
+            "Nestor notabilis_Kea": "EN",
             "Ara macao_Scarlet Macaw": "LC",
             "Otus obscurus_Little Known Owl": "DD",
             "Otus vetus_Old Owl": "NT",
@@ -83,7 +83,7 @@ class Judged(unittest.TestCase):
         self.assertEqual({species[name] for name in ("Astur atricapillus", "Rawlinsonia ewingii", "Pengilleyia rothii", "Nannus troglodytes")}, {"unclear"})
 
     def test_goes_by_what_was_looked_up_by_hand(self):
-        with mock.patch.dict(red_list.SAME, {"novus nominatus": "ocyceros griseus", "novus alter": None}):
+        with mock.patch.dict(red_list.SAME, {"novus nominatus": "bucorvus leadbeateri", "novus alter": None}):
             self.assertEqual(self.status("Novus nominatus_White-rumped Shama"), "VU")
             self.assertEqual(self.status("Novus alter_White-rumped Shama"), "none")
 
@@ -94,7 +94,7 @@ class Judged(unittest.TestCase):
         why = lambda label: red_list.sought_by(*label.split("_"), *self.known[1:], self.sought)
         for label in ("Copsychus malabaricus_White-rumped Shama", "Copsychus malabaricus_Another Name", "Novus nominatus_White-rumped shama"):
             self.assertEqual(why(label), "sold", label)
-        self.assertEqual((why("Ara macao_Scarlet Macaw"), why("Ocyceros griseus_Malabar Grey Hornbill")), ("a parrot", None))
+        self.assertEqual((why("Ara macao_Scarlet Macaw"), why("Bucorvus leadbeateri_Southern Ground-Hornbill")), ("a parrot", None))
 
     def test_does_not_choose_between_two_labels_of_one_name(self):
         self.assertEqual(red_list.listed({"Avis prima_One": "NT", "Avis prima_Other": "LC", "Avis altera_One": "none"}), {"Avis prima": "unclear", "Avis altera": "none"})

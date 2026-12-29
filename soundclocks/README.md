@@ -59,14 +59,19 @@ Every wild animal species the computer names with a score of 0.5 or more is show
 after it. So the names of threatened and traded species are public, beside recorders whose
 positions are public. David decided that on 28 December 2026.
 
+The cut-off is the same for all, threatened or not, so a threatened species may be there for
+one guess the model was hardly sure of. gainforest-app shows the score of every guess as
+its confidence, with a slider for the least one shown. **This job must not publish by this
+rule before that slider is live.**
+
 `soundclocks/red-list.json` has the status of the 11,701 wild species the model knows:
 
 | Status | Species | On the page |
 | --- | --- | --- |
 | Least Concern | 8,821 | the name alone |
-| Near Threatened | 826 | with the status, from 0.5 like those of Least Concern (David, 28 December 2026) |
-| Vulnerable, Endangered, Critically Endangered | 614, 358, 142 | with the status, where the model gave a score of 0.8 or more at least once at that recorder. Below that it is not named there |
-| Extinct in the Wild, Extinct | 4, 1 | the same |
+| Near Threatened | 826 | with the status |
+| Vulnerable, Endangered, Critically Endangered | 614, 358, 142 | with the status |
+| Extinct in the Wild, Extinct | 4, 1 | with the status |
 | Data Deficient | 15 | with the status |
 | Not on the Red List | 662 | with those words, never as of Least Concern. All are insects, but for a spider and a gecko |
 | Not clearly assessed | 258 | the same: the Red List and the model do not clearly mean the same species by a name |

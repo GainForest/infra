@@ -12,8 +12,8 @@ from soundclocks.state import MOST_DAYS, State
 from soundclocks.tables import LeftOut, Refused
 
 DID = "did:plc:madeupforest"
-BIRD, PARROT, FAR = "Pycnonotus barbatus_Common Bulbul", "Psittacus erithacus_Grey Parrot", "Turdus merula_Eurasian Blackbird"
-HORNBILL = "Ocyceros griseus_Malabar Grey Hornbill"
+BIRD, PARROT, FAR = "Pycnonotus barbatus_Common Bulbul", "Nestor notabilis_Kea", "Turdus merula_Eurasian Blackbird"
+HORNBILL = "Bucorvus leadbeateri_Southern Ground-Hornbill"
 
 
 def recording(key: str) -> Recording:
@@ -179,12 +179,12 @@ class Runs(unittest.TestCase):
     def test_hold_a_species_back_and_show_it_again_without_listening_again(self):
         with mock.patch.object(self.ear, "hear", return_value=[(False, ((BIRD, 0.9, 0.0), (PARROT, 0.9, 0.0)))]) as hear:
             self.go(recorder("one"))
-            self.assertEqual(self.names(), [["Common Bulbul", "Grey Parrot"]])
-            for hold in ("trade-lists", "Psittacus erithacus", f"{DID} trade-lists", f"{DID} Psittacus erithacus"):
+            self.assertEqual(self.names(), [["Common Bulbul", "Kea"]])
+            for hold in ("trade-lists", "Nestor notabilis", f"{DID} trade-lists", f"{DID} Nestor notabilis"):
                 self.go(recorder("one"), hold=hold)
                 self.assertEqual(self.names(), [["Common Bulbul"]], hold)
                 self.go(recorder("one"), hold="did:plc:another trade-lists")
-                self.assertEqual(self.names(), [["Common Bulbul", "Grey Parrot"]], hold)
+                self.assertEqual(self.names(), [["Common Bulbul", "Kea"]], hold)
         self.assertEqual((hear.call_count, self.fetched), (1, ["one"]))
 
     def test_hold_a_species_back_while_a_new_recording_cannot_be_fetched(self):
@@ -195,10 +195,10 @@ class Runs(unittest.TestCase):
         self.assertEqual((self.shown(), self.names()), (["one"], [["Common Bulbul"]]))
         # Nor does a wish wait where nothing of the recorder can be worked out any more, or the index does not give it at all.
         self.go(recorder("one"))
-        self.assertEqual(self.names(), [["Common Bulbul", "Grey Parrot"]])
+        self.assertEqual(self.names(), [["Common Bulbul", "Kea"]])
         for found in (recorder("two"), Recorder("did:plc:another", "ridge", "", None, ())):
             head = self.tables.up[(DID, "ridge")][0]
-            self.go(found, hold="Psittacus erithacus")
+            self.go(found, hold="Nestor notabilis")
             self.assertEqual((self.shown(), self.names(), self.tables.up[(DID, "ridge")][0]), (["one"], [["Common Bulbul"]], head))
             self.go(recorder("one"))
         # Without a wish, what is up stays as it is.
@@ -213,12 +213,14 @@ class Runs(unittest.TestCase):
                 self.go(recorder("one"))
         self.assertEqual((self.tables.up[(DID, "ridge")][1][0]["named"][0][4]["status"], hear.call_count), ("NT", 1))
 
-    def test_name_a_threatened_species_only_once_the_model_was_sure_of_it_at_that_recorder(self):
-        with mock.patch.object(self.ear, "hear", side_effect=[[(False, ((HORNBILL, 0.6, 0.0),))], [(False, ((HORNBILL, 0.85, 0.0),))]]):
+    def test_name_a_threatened_species_from_0_5_with_its_score_and_nothing_of_it_where_it_is_not_expected(self):
+        with mock.patch.object(self.ear, "hear", return_value=[(False, ((HORNBILL, 0.5, 0.0),))]):
             self.go(recorder("one"))
-            self.assertEqual(self.names(), [[]])
-            self.go(recorder("one", "two"))
-        self.assertEqual(self.names(), [["Malabar Grey Hornbill"], ["Malabar Grey Hornbill"]])
+            [name] = self.tables.up[(DID, "ridge")][1][0]["named"]
+            self.assertEqual((name[1], name[2], name[4]["status"]), ("Southern Ground-Hornbill", 0.5, "VU"))
+            with mock.patch.object(self.ear, "lives_near", return_value=False):
+                self.go(recorder("one"))
+        self.assertEqual(self.names(), [[]])
 
 
 class TakingDown(unittest.TestCase):

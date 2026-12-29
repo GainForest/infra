@@ -5,7 +5,7 @@ import unittest
 from soundclocks import hold_back
 
 DID, OTHER = "did:plc:madeupforest", "did:plc:madeupother"
-COMMON, SOUGHT, TOO = "Pycnonotus barbatus", "Psittacus erithacus", "Copsychus malabaricus"
+COMMON, SOUGHT, TOO = "Pycnonotus barbatus", "Nestor notabilis", "Copsychus malabaricus"
 
 
 class HoldBack(unittest.TestCase):
@@ -26,7 +26,7 @@ class HoldBack(unittest.TestCase):
             self.assertEqual((self.held(text), self.held(text, OTHER)), (here, there), text)
 
     def test_stops_at_a_line_it_cannot_read_and_does_not_repeat_it(self):
-        for line in (DID, "Psitacus erithacus", "trade lists", f"{DID} Grey Parrot", f"{SOUGHT} {DID}"):
+        for line in (DID, "Nestor notabillis", "trade lists", f"{DID} Kea", f"{SOUGHT} {DID}"):
             with self.assertRaises(hold_back.Unclear) as stopped:
                 hold_back.HoldBack(f"{COMMON}\n{line}")
             self.assertEqual(str(stopped.exception), "hold-back.txt, line 2: neither a species of the model nor trade-lists")

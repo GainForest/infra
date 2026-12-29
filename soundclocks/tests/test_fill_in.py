@@ -16,7 +16,7 @@ spec = importlib.util.spec_from_file_location("fill_in", pathlib.Path(__file__).
 fill_in = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fill_in)
 
-BIRD, HORNBILL = ("Pycnonotus barbatus_Common Bulbul", 0.9, 3.0), ("Ocyceros griseus_Malabar Grey Hornbill", 0.85, 6.0)
+BIRD, HORNBILL = ("Pycnonotus barbatus_Common Bulbul", 0.9, 3.0), ("Bucorvus leadbeateri_Southern Ground-Hornbill", 0.85, 6.0)
 KEPT = Settled((1, 2, 3, 4, 5), 48_000, True, (BIRD,))
 
 
