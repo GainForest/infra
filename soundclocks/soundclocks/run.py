@@ -210,7 +210,8 @@ class Run:
         if made is None:
             self.empty.add((recorder.account, recorder.key))
             return say("nothing_to_draw", **at)
-        head, rows = made[0], listen.told(made[1] + torn, self.held_back.of(recorder.account))
+        head = made[0]
+        rows = listen.told(made[1] + torn, self.held_back.of(recorder.account), listen.farmed(head["zone"], recorder.spot))
         self.names |= {name[0] for row in rows for name in row["named"] or []}
         if (recorder.account, recorder.key) in self.held and self.state.digest(recorder.account, recorder.key) == digest_of(head, rows):
             return None

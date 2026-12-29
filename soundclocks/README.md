@@ -77,10 +77,19 @@ rule before that slider is live.**
 | Not clearly assessed | 258 | the same: the Red List and the model do not clearly mean the same species by a name |
 
 Not named, as they are no wild animals: humans, dogs, cats, sheep, cattle, goats, donkeys
-and horses, and the model's 16 other sounds, such as an engine or a siren. The model has no
-farm chicken: a cock may be named Red Junglefowl, which is wild in Asia. Nor is a species
+and horses, and the model's 16 other sounds, such as an engine or a siren. Nor is a species
 that BirdNET's location model does not expect where the recorder stands, or any while
 nobody said where that is.
+
+**Red Junglefowl** is named only where it is wild, since the model has no farm chicken and
+calls every cock that. It is wild in the countries the
+[Red List](https://www.iucnredlist.org/species/22679199/263732457) has it as native to:
+Pakistan, India, Nepal, Bhutan, Bangladesh, Myanmar, Thailand, Laos, Cambodia, Viet Nam,
+Malaysia, Singapore, Indonesia, Timor-Leste, the Philippines, and China south of 27° N. The
+job knows the country by the time zone of the recorder (`JUNGLEFOWL_ZONES` in
+`soundclocks/listen.py`). The zones of western and northern Borneo and of New Guinea are left
+out, where people brought it. Within its range a cock is still named so, also a farm's: the
+model cannot tell them apart.
 
 The model and the Red List do not always agree on a name. The status is that of the
 scientific name the Red List uses itself, else of a synonym, else of the English name if

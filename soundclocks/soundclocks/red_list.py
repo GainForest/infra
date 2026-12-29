@@ -44,7 +44,7 @@ NEW_GENERA = {"astur", "chlorohyla", "colleeneremia", "corypha", "fringillaria",
 SHORT = {"Least Concern": LEAST_CONCERN, "least concern": LEAST_CONCERN, "Data Deficient": "DD", "Near Threatened": "NT", "near threatened": "NT", "conservation dependent": "NT",
          "Vulnerable": "VU", "Endangered": "EN", "Critically Endangered": "CR", "Extinct in the Wild": "EW", "Extinct": "EX"}
 #: In the model's list, and no wild animals: people, dogs, cats, sheep, cattle, goats, donkeys and horses. It has no farm chicken: a
-#: cock may be taken for the wild Red Junglefowl.
+#: cock is taken for the wild Red Junglefowl, so that name depends on the place (JUNGLEFOWL in listen.py).
 NOT_WILD = {"Homo sapiens", "Canis familiaris", "Felis catus", "Ovis aries", "Bos taurus", "Capra hircus", "Equus asinus", "Equus caballus"}
 #: The model's sounds that are no species and have two words. The others have one: a gun, an engine, a siren.
 NO_SPECIES = {"Motor vehicle", "Power tool", "Vehicle horn"}

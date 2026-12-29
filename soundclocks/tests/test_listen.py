@@ -73,6 +73,17 @@ class Shown(unittest.TestCase):
         for label in ("Homo sapiens_Human", "Siren_Siren", "Gun_Gun", "Chainsaw_Chainsaw", "No such_Any name", "_"):
             self.assertIsNone(published(label), label)
 
+    def test_is_red_junglefowl_only_where_it_is_wild_and_not_a_farm_chicken(self):
+        places = {
+            "Asia/Kolkata": (28.6, 77.2), "Asia/Bangkok": (21.0, 105.8), "Asia/Jakarta": (-7.0, 110.0), "Asia/Manila": (9.8, 118.7), "Asia/Shanghai": (22.0, 100.8),
+            "Africa/Kampala": (0.3, 32.5), "America/Manaus": (-3.1, -60.0), "Asia/Colombo": (7.0, 80.7), "Asia/Jayapura": (-2.5, 140.7), "Asia/Kuching": (1.5, 110.3), "Europe/Zurich": (47.4, 8.5),
+        }
+        self.assertEqual([zone for zone, spot in places.items() if not listen.farmed(zone, spot)], list(places)[:5])
+        # The north of China has the same time zone as the south. Where nobody said where the recorder stands, it is not named either.
+        self.assertEqual((listen.farmed("Asia/Shanghai", (39.9, 116.4)), listen.farmed(None, None)), ({"Gallus gallus"}, {"Gallus gallus"}))
+        rows = [{"named": [["Pycnonotus barbatus", "Common Bulbul", 0.9, 0.0], ["Gallus gallus", "Red Junglefowl", 0.9, 0.0]]}]
+        self.assertEqual([len(listen.told(rows, farmed=farmed)[0]["named"]) for farmed in ({"Gallus gallus"}, frozenset())], [1, 2])
+
     def test_is_all_but_what_is_held_back(self):
         rows = [{"named": [["Pycnonotus barbatus", "Common Bulbul", 0.9, 0.0], ["Turdus pelios", "African Thrush", 0.9, 0.0]]}]
         self.assertEqual(listen.told(rows, lambda latin: latin == "Turdus pelios"), [{"named": [["Pycnonotus barbatus", "Common Bulbul", 0.9, 0.0]]}])
