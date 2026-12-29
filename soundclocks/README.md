@@ -23,10 +23,11 @@ It has run on **bumi-1** since 28 December 2026, in `~/Services/soundclocks`.
    - works out how loud five bands of pitch were, with the same numbers as the
      app's own "PMN" (`soundclocks/sound.py`);
    - has BirdNET 3.0 listen, and keeps what it named with a score of 0.5 or more,
-     and whether there may be a voice (any score of 0.01 or more);
-   - drops every species that may not be shown (below), before anything is written.
+     and whether there may be a voice (any score of 0.01 or more). All of it stays in
+     `state/`, on this machine.
 4. Publishes the recorder's soundclock whole, in one transaction, with the
-   species BirdNET's location model expects where the recorder stands.
+   species BirdNET's location model expects where the recorder stands, each with its
+   status on the IUCN Red List (below).
 5. Takes down the soundclock of a recorder that was deleted, and all of a community
    that left. If more than a tenth are gone in any other way, it takes that for a fault
    of the index: all stay up, and the log says `not_taken_down`.
@@ -51,19 +52,86 @@ The rules are modelled in gainforest-app, `spec/Soundclock.tla`. Changing what i
 worked out means changing `PIPELINE` in `soundclocks/state.py`, after which
 everything is worked out again.
 
-## Species that are left out
+## Every species, with its status
 
-`soundclocks/may-show.json` lists the names that may be shown: 7,886 of the 11,725
-the model knows. Page and tables say nothing of any other. A name has to pass both:
+Every wild animal species the computer names with a score of 0.5 or more is shown, with what the IUCN Red List (version
+2026-1) says of it. None is left out for its status, or because trappers or poachers are
+after it. So the names of threatened and traded species are public, beside recorders whose
+positions are public. David decided that on 28 December 2026.
 
-1. **Not at risk.** The IUCN Red List (July 2026) has it as Least Concern under the
-   scientific name, as a synonym and under the English name. That leaves out what is
-   threatened, near threatened, extinct or data deficient, and any name the Red List
-   does not know.
-2. **Not sought by trappers.** The page says where the recorder stands, and a common
-   bird can be worth a lot in a cage. So these are left out too, 888 names:
+The cut-off is the same for all, threatened or not, so a threatened species may be there for
+one guess the model was hardly sure of. gainforest-app shows the score of every guess as
+its confidence, with a slider for the least one shown. **This job must not publish by this
+rule before that slider is live.**
 
-| Left out | From |
+`soundclocks/red-list.json` has the status of the 11,701 wild species the model knows:
+
+| Status | Species | On the page |
+| --- | --- | --- |
+| Least Concern | 8,821 | the name alone |
+| Near Threatened | 826 | with the status |
+| Vulnerable, Endangered, Critically Endangered | 614, 358, 142 | with the status |
+| Extinct in the Wild, Extinct | 4, 1 | with the status |
+| Data Deficient | 15 | with the status |
+| Not on the Red List | 662 | with those words, never as of Least Concern. All are insects, but for a spider and a gecko |
+| Not clearly assessed | 258 | the same: the Red List and the model do not clearly mean the same species by a name |
+
+Not named, as they are no wild animals: humans, dogs, cats, sheep, cattle, goats, donkeys
+and horses, and the model's 16 other sounds, such as an engine or a siren. Nor is a species
+that BirdNET's location model does not expect where the recorder stands, or any while
+nobody said where that is.
+
+**Red Junglefowl** is named only where it is wild, since the model has no farm chicken and
+calls every cock that. It is wild in the countries the
+[Red List](https://www.iucnredlist.org/species/22679199/263732457) has it as native to:
+Pakistan, India, Nepal, Bhutan, Bangladesh, Myanmar, Thailand, Laos, Cambodia, Viet Nam,
+Malaysia, Singapore, Indonesia, Timor-Leste, the Philippines, and China south of 27° N. The
+job knows the country by the time zone of the recorder (`JUNGLEFOWL_ZONES` in
+`soundclocks/listen.py`). The zones of western and northern Borneo and of New Guinea are left
+out, where people brought it. Within its range a cock is still named so, also a farm's: the
+model cannot tell them apart.
+
+The model and the Red List do not always agree on a name. The status is that of the
+scientific name the Red List uses itself, else of a synonym, else of the English name if
+the second word of the scientific one fits too. Nothing is guessed beyond that. It is
+`unclear` where a name stands for species of more than one category, or only the English
+name fits, or a bird, mammal or amphibian is not found. The IUCN assesses every species of
+those three, so such a one is there under another name, or as a part of another species.
+Eight names were looked up by hand: `SAME` in `soundclocks/red_list.py`.
+
+The status goes out with each guess, as the fifth thing after the names, the score and
+the second: `{"status": "VU", "version": "2026-1", "read": "2026-07-28"}`, with `none` for
+what is not on the Red List, `unclear` for what is not clearly assessed, and nothing for
+Least Concern. The database needs no change for it. gainforest-app has to know it before
+this job publishes it: an older app shows no species on a soundclock that has one.
+
+## Holding a species back
+
+If a community asks, a species can be held back at once. This setting is off: there is no
+`state/hold-back.txt`. To use it, write a line for each wish:
+
+```
+trade-lists                                  the species trappers or poachers are after, everywhere
+did:plc:madeupforest trade-lists             the same, at the recorders of one community
+Avis prima                                   one species, by its scientific name, everywhere
+did:plc:madeupforest Avis prima              one species, at the recorders of one community
+```
+
+(Only what is on the left. A `#` begins a note.) Then `./run-one.sh <did>` for one
+community, or `python -m soundclocks.run --now` for all. The names come off before anything
+is fetched, nothing is listened to again, and the app forgets them within about ten minutes.
+If the log says `already_running`, a run is going on: do it again after. A line that cannot
+be read stops the run before it publishes anything.
+
+Take the line out and run again, and the species is back. At a recorder with a new recording
+that cannot be fetched, that waits until the recording is settled.
+
+The file names communities, so keep it out of the repository. To take down a whole
+community: `leave-out`, below under Setup.
+
+`trade-lists` stands for these, 1,280 species:
+
+| Species | From |
 | --- | --- |
 | Every parrot and cockatoo | the order Psittaciformes in the Red List |
 | Animals in CITES Appendix I | [Species+](https://www.speciesplus.net), 26 December 2026 |
@@ -75,13 +143,12 @@ the model knows. Page and tables say nothing of any other. A name has to pass bo
 
 The lists are in `lists/`. One name in common is enough, since species get new names,
 and a subspecies that is sold counts too, since a newer list may have it as a species.
-Of a species with one subspecies or population on a list, the whole species stays out.
+Of a species with one subspecies or population on a list, the whole species counts.
 
-**Still shown:** the rest of CITES Appendix II, such as owls, birds of prey and
-hummingbirds, and songbirds that are sold in low numbers only.
+The rest of CITES Appendix II is not on them, such as owls, birds of prey, hummingbirds
+and most hornbills. Name one of those by itself to hold it back.
 
-It is a list of what may be shown, so a species nobody thought of stays out by
-itself, in every country. To renew it, about once a year:
+To renew the Red List and the lists, about once a year:
 
 ```sh
 curl -fLO https://hosted-datasets.gbif.org/datasets/iucn/iucn-latest.zip && unzip iucn-latest.zip -d iucn
@@ -94,13 +161,32 @@ curl -fL -A Mozilla/5.0 -o trade/synonyms.xlsx https://ars.els-cdn.com/content/i
 # cites.org refuses curl, so this is the Internet Archive's copy of the file.
 curl -fL -o trade/long-list.xlsx 'https://web.archive.org/web/20251224182223id_/https://cites.org/sites/default/files/common/docs/meeting_info/songbirds/Supplementary%20material%20S1%20Table%20of%20priority%20songbirds.xlsx'
 .venv/bin/python soundclocks/lists.py trade                # writes four of the lists
-.venv/bin/python soundclocks/may_show.py iucn labels.txt   # labels.txt: the model's species list, one a line
+.venv/bin/python soundclocks/red_list.py iucn labels.txt   # labels.txt: the model's species list, one a line. The version comes from the checklist
 ```
 
 `songbirds-asia-2025.txt` and `songbirds-brazil-2023.txt` are typed over from the
 pages above: look there for changes. Change the dates in `lists.py` too.
 
-A name taken off the list leaves every soundclock on the next run (`--now`).
+The checklist comes some weeks after the Red List itself: on 28 December 2026 it was still
+2026-1, while iucnredlist.org had 2026-2 since 3 December. Showing categories is allowed
+([terms](https://www.iucnredlist.org/terms/terms-of-use), section 3), with the source and
+its version beside them (section 6), and IUCN asks to use its newest version (section 7).
+
+**A changed status** or list reaches the soundclocks once `red_list.py` has made
+`red-list.json` again, with the next run (`--now`), and nothing is listened to again: `state/` has every name the model gave. For what the
+first version of this job listened to, which kept only the species it showed, that takes
+`fill-in.py`, once:
+
+```sh
+set -a; . ./job.env; set +a
+.venv/bin/python fill-in.py            # from the lab's earlier run, in earlier/out: no listening
+.venv/bin/python -m soundclocks.run --now
+.venv/bin/python fill-in.py --listen   # listens once more to those that run did not have, some hours
+.venv/bin/python -m soundclocks.run --now
+```
+
+Until then those recordings lack the species the first version left out, and nothing else
+of them changes.
 
 ## Setup
 

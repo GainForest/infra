@@ -9,21 +9,52 @@ HUMAN = "Homo sapiens_Human"
 VOICE = 0.01
 #: How likely a species has to be at a place, in any week of the year, to be named there.
 LIKELY = 0.03
-SHOWN = frozenset(json.loads(pathlib.Path(__file__).with_name("may-show.json").read_text(encoding="utf-8"))["names"])
+#: What the Red List says of every species the model knows (red_list.py). What is not in it is no wild animal, and never named.
+LIST = json.loads(pathlib.Path(__file__).with_name("red-list.json").read_text(encoding="utf-8"))
+SPECIES: dict[str, str] = LIST["species"]
+#: The model has no farm chicken and calls a cock this. So the name is used only where the bird is wild: in the countries the
+#: Red List has it as native to (https://www.iucnredlist.org/species/22679199/263732457), told by the time zone of the place.
+#: The zones of western and northern Borneo and of New Guinea are left out, where people brought it, and of China all but the south.
+JUNGLEFOWL = "Gallus gallus"
+JUNGLEFOWL_ZONES = frozenset(
+    f"Asia/{city}"
+    for city in (
+        "Karachi", "Kolkata", "Kathmandu", "Thimphu", "Dhaka", "Yangon", "Bangkok", "Vientiane", "Phnom_Penh", "Ho_Chi_Minh",
+        "Kuala_Lumpur", "Singapore", "Jakarta", "Makassar", "Dili", "Manila", "Shanghai",
+    )
+)
+SOUTH_CHINA = 27.0
 
 
-def may_show(label: str) -> bool:
-    return label.partition("_")[0] in SHOWN
+def farmed(zone: str | None, spot: tuple[float, float] | None) -> frozenset[str]:
+    """The names that stand for a farm animal at a place, and not for a wild one."""
+    wild = spot is not None and zone in JUNGLEFOWL_ZONES and (zone != "Asia/Shanghai" or spot[0] < SOUTH_CHINA)
+    return frozenset() if wild else frozenset({JUNGLEFOWL})
+
+
+def told(rows: list[dict], held_back=lambda latin: False, farmed: frozenset[str] = frozenset()) -> list[dict]:
+    """A recorder's recordings with the names that are published, out of all that was named in them: every species from
+    CUTOFF, whatever its status (David, 28 December 2026), but for those that somebody asked to hold back (hold_back.py)
+    and those that are `farmed` where the recorder stands. One that is not of least concern comes with its status and with
+    the Red List that says so: [scientific, English, score, second, {status, version, read}]."""
+
+    def may(latin: str) -> bool:
+        return latin in SPECIES and latin not in farmed and not held_back(latin)
+
+    def said(latin: str) -> list[dict]:
+        return [] if SPECIES[latin] == "LC" else [{"status": SPECIES[latin], "version": LIST["version"], "read": LIST["read"]}]
+
+    return [{**row, "named": None if row["named"] is None else [[*name[:4], *said(name[0])] for name in row["named"] if may(name[0])]} for row in rows]
 
 
 def gathered(rows, count: int) -> list[tuple[bool, tuple[tuple[str, float, float], ...]]]:
     """The model's rows, one for each three seconds and species, as each recording's: whether a voice may be in it, and each
-    species that may be shown, once, at the second it was surest of. A species that may not leaves no trace here or after."""
+    species once, at the second it was surest of. `told` has which of them are published."""
     voices, best = [False] * count, [{} for _ in range(count)]
     for at, second, label, score in rows:
         if label == HUMAN:
             voices[at] = voices[at] or score >= VOICE
-        elif score >= CUTOFF and may_show(label) and score > best[at].get(label, (0, 0))[0]:
+        elif score >= CUTOFF and score > best[at].get(label, (0, 0))[0]:
             best[at][label] = (score, second)
     return [(voice, tuple(sorted((label, round(score, 3), round(second, 1)) for label, (score, second) in one.items()))) for voice, one in zip(voices, best)]
 

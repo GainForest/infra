@@ -6,13 +6,15 @@ from unittest import mock
 
 import numpy as np
 
-from soundclocks import photos, run, web
+from soundclocks import hold_back, photos, run, web
 from soundclocks.look import Recorder, Recording
 from soundclocks.state import MOST_DAYS, State
 from soundclocks.tables import LeftOut, Refused
 
 DID = "did:plc:madeupforest"
-BIRD, AT_RISK, FAR = "Pycnonotus barbatus_Common Bulbul", "Psittacus erithacus_Grey Parrot", "Turdus merula_Eurasian Blackbird"
+BIRD, PARROT, FAR = "Pycnonotus barbatus_Common Bulbul", "Nestor notabilis_Kea", "Turdus merula_Eurasian Blackbird"
+COCK = "Gallus gallus_Red Junglefowl"
+HORNBILL = "Bucorvus leadbeateri_Southern Ground-Hornbill"
 
 
 def recording(key: str) -> Recording:
@@ -54,6 +56,9 @@ class FakeTables:
     def recordings(self, account, key):
         return self.up[(account, key)][1]
 
+    def head(self, account, key):
+        return self.up[(account, key)][0]
+
     def take_down(self, account, key):
         del self.up[(account, key)]
 
@@ -69,11 +74,12 @@ class Runs(unittest.TestCase):
             raise self.lost[one.key]
         return b""
 
-    def go(self, found: Recorder, number=27, torn=frozenset()):
+    def go(self, found: Recorder, number=27, torn=frozenset(), hold="", zone="Africa/Kampala"):
         with mock.patch.object(web, "recording", side_effect=lambda url: self.fetch(recording(url.rsplit("/", 1)[1]))), \
              mock.patch.object(run.sound, "read_wav", return_value=(np.zeros(4, "<i2"), 48_000)), \
              mock.patch.object(run.sound, "loudness", return_value=[1, 2, 3, 4, 5]), contextlib.redirect_stdout(io.StringIO()):
-            it = run.Run(self.state, self.tables, number, self.ear, lambda spot: "Africa/Kampala", threads=2, torn=torn)
+            it = run.Run(self.state, self.tables, number, self.ear, lambda spot: zone, threads=2, torn=torn, held_back=hold_back.HoldBack(hold))
+            it.hold_now()
             it.one(found, "2026-12-30T00:00:00+00:00")
         return it
 
@@ -168,10 +174,62 @@ class Runs(unittest.TestCase):
         self.assertEqual(self.shown(), ["one"])
         self.assertEqual(self.go(recorder("short")).empty, {(DID, "ridge")})
 
-    def test_drop_a_name_that_may_no_longer_be_shown(self):
-        with mock.patch.object(self.ear, "hear", return_value=[(False, ((AT_RISK, 0.9, 0.0), (BIRD, 0.9, 0.0)))]):
+    def names(self):
+        return [[name[1] for name in row["named"]] for row in self.tables.up[(DID, "ridge")][1]]
+
+    def test_hold_a_species_back_and_show_it_again_without_listening_again(self):
+        with mock.patch.object(self.ear, "hear", return_value=[(False, ((BIRD, 0.9, 0.0), (PARROT, 0.9, 0.0)))]) as hear:
             self.go(recorder("one"))
-        self.assertEqual([name[1] for name in self.tables.up[(DID, "ridge")][1][0]["named"]], ["Common Bulbul"])
+            self.assertEqual(self.names(), [["Common Bulbul", "Kea"]])
+            for hold in ("trade-lists", "Nestor notabilis", f"{DID} trade-lists", f"{DID} Nestor notabilis"):
+                self.go(recorder("one"), hold=hold)
+                self.assertEqual(self.names(), [["Common Bulbul"]], hold)
+                self.go(recorder("one"), hold="did:plc:another trade-lists")
+                self.assertEqual(self.names(), [["Common Bulbul", "Kea"]], hold)
+        self.assertEqual((hear.call_count, self.fetched), (1, ["one"]))
+
+    def test_hold_a_species_back_while_a_new_recording_cannot_be_fetched(self):
+        with mock.patch.object(self.ear, "hear", return_value=[(False, ((BIRD, 0.9, 0.0), (PARROT, 0.9, 0.0)))]):
+            self.go(recorder("one"))
+        self.lost["two"] = web.Failed("HTTP 503")
+        self.assertFalse(self.go(recorder("one", "two"), hold=f"{DID} trade-lists").whole)
+        self.assertEqual((self.shown(), self.names()), (["one"], [["Common Bulbul"]]))
+        # Nor does a wish wait where nothing of the recorder can be worked out any more, or the index does not give it at all.
+        self.go(recorder("one"))
+        self.assertEqual(self.names(), [["Common Bulbul", "Kea"]])
+        for found in (recorder("two"), Recorder("did:plc:another", "ridge", "", None, ())):
+            head = self.tables.up[(DID, "ridge")][0]
+            self.go(found, hold="Nestor notabilis")
+            self.assertEqual((self.shown(), self.names(), self.tables.up[(DID, "ridge")][0]), (["one"], [["Common Bulbul"]], head))
+            self.go(recorder("one"))
+        # Without a wish, what is up stays as it is.
+        before = self.tables.up[(DID, "ridge")]
+        self.go(recorder("one", "two"))
+        self.assertIs(self.tables.up[(DID, "ridge")], before)
+
+    def test_take_in_a_changed_status_without_listening_again(self):
+        with mock.patch.object(self.ear, "hear", return_value=[(False, ((BIRD, 0.9, 0.0),))]) as hear:
+            self.go(recorder("one"))
+            with mock.patch.dict(run.listen.SPECIES, {"Pycnonotus barbatus": "NT"}):
+                self.go(recorder("one"))
+        self.assertEqual((self.tables.up[(DID, "ridge")][1][0]["named"][0][4]["status"], hear.call_count), ("NT", 1))
+
+    def test_name_a_threatened_species_from_0_5_with_its_score_and_nothing_of_it_where_it_is_not_expected(self):
+        with mock.patch.object(self.ear, "hear", return_value=[(False, ((HORNBILL, 0.5, 0.0),))]):
+            self.go(recorder("one"))
+            [name] = self.tables.up[(DID, "ridge")][1][0]["named"]
+            self.assertEqual((name[1], name[2], name[4]["status"]), ("Southern Ground-Hornbill", 0.5, "VU"))
+            with mock.patch.object(self.ear, "lives_near", return_value=False):
+                self.go(recorder("one"))
+        self.assertEqual(self.names(), [[]])
+
+    def test_name_red_junglefowl_where_it_is_wild_and_nowhere_else_and_take_it_down_without_listening_again(self):
+        with mock.patch.object(self.ear, "hear", side_effect=lambda sounds: [(False, ((BIRD, 0.9, 0.0), (COCK, 0.9, 0.0)))] * len(sounds)) as hear:
+            self.go(recorder("one", "two", spot=(18.8, 98.9)), zone="Asia/Bangkok")
+            self.assertEqual(self.names(), [["Common Bulbul", "Red Junglefowl"]] * 2)
+            # Up already in Africa, as the first version left it: it goes, also from the recording the index could not give.
+            self.go(recorder("two"), torn={(DID, "one")})
+        self.assertEqual((self.names(), hear.call_count), ([["Common Bulbul"]] * 2, 1))
 
 
 class TakingDown(unittest.TestCase):

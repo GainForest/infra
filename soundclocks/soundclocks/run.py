@@ -19,7 +19,7 @@ import pathlib
 import sys
 import time
 
-from . import listen, look, photos, sound, web
+from . import hold_back, listen, look, photos, sound, web
 from .look import Recorder, Recording
 from .state import PIPELINE, Settled, State
 from .tables import LeftOut, Refused, Tables
@@ -87,15 +87,16 @@ def work(todo: list[Recording], state: State, ear, threads: int) -> None:
 
 
 def soundclock(recorder: Recorder, settled: dict[str, Settled], number: int, listed_at: str, ear, zone_of) -> tuple[dict, list[dict]] | None:
-    """What is published of a recorder, or None where none of its recordings can be drawn. Where nobody said where it stands
-    nothing is named: neither its time zone nor which species are likely there is known."""
+    """A recorder's recordings, or None where none of them can be drawn, each with every species named in it that is likely
+    there: `listen.told` has which of them are published. Where nobody said where it stands nothing is named: neither its
+    time zone nor which species are likely there is known."""
     kept = [(one, settled[one.content]) for one in recorder.recordings if settled[one.content].loudness]
     if not kept:
         return None
     spot = recorder.spot
 
     def names(came: Settled) -> list[list]:
-        return [[*label.split("_", 1), score, second] for label, score, second in came.heard if listen.may_show(label) and ear.lives_near(spot, label)]
+        return [[*label.split("_", 1), score, second] for label, score, second in came.heard if ear.lives_near(spot, label)]
 
     rows = [
         {"recording": one.key, "file": one.file, "day": one.day, "minute": one.minute, "loudness": list(came.loudness), "voice": came.voice, "named": names(came) if spot else None}
@@ -152,8 +153,8 @@ def add_photos(names: set[str], tables: Tables, state: State) -> None:
 class Run:
     """One run over every recorder. `whole` is whether all there was is settled and published."""
 
-    def __init__(self, state: State, tables: Tables, number: int, ear, zone_of, threads: int = 6, torn: set[tuple[str, str]] = frozenset()):
-        self.torn = torn
+    def __init__(self, state: State, tables: Tables, number: int, ear, zone_of, threads: int = 6, torn: set[tuple[str, str]] = frozenset(), held_back: hold_back.HoldBack | None = None):
+        self.torn, self.held_back = torn, held_back or hold_back.HoldBack()
         self.state, self.tables, self.number, self.ear, self.zone_of, self.threads = state, tables, number, ear, zone_of, threads
         self.held, self.names, self.whole = tables.held(), set(), True
         #: Recorders with nothing left to draw, once every recording of theirs is settled.
@@ -165,7 +166,31 @@ class Run:
         if at not in self.held or not any(account == recorder.account for account, _ in self.torn):
             return []
         kept = [row for row in self.tables.recordings(*at) if (recorder.account, row["recording"]) in self.torn]
-        return [{**row, "named": [name for name in row["named"] or [] if listen.may_show(f"{name[0]}_")] if recorder.spot else None} for row in kept]
+        return kept if recorder.spot else [{**row, "named": None} for row in kept]
+
+    def hold_now(self, only: str | None = None) -> None:
+        """Takes the names that are held back off every soundclock that is up, before anything is fetched or listened to: a
+        wish waits for no recording, and for no recorder the index cannot give. No recording is lost by it."""
+        wished = {account for account, _ in self.held_back.wishes}
+        for account, key in sorted(self.held):
+            if only not in (None, account) or not wished & {None, account}:
+                continue
+            held, up = self.held_back.of(account), self.tables.recordings(account, key)
+            rows = [{**row, "named": row["named"] and [name for name in row["named"] if not held(name[0])]} for row in up]
+            if rows and rows != up:
+                self.publish(account, key, self.tables.head(account, key), rows)
+
+    def publish(self, account: str, key: str, head: dict, rows: list[dict]) -> None:
+        at = {"account": account, "recorder": key}
+        try:
+            self.tables.publish(account, key, head, rows)
+        except LeftOut:
+            return say("left_out", **at)
+        except Refused as error:
+            self.whole = False
+            return say("not_published", **at, why=str(error))
+        self.state.published(account, key, digest_of(head, rows))
+        return say("published", **at, recordings=len(rows), named=head["zone"] is not None)
 
     def one(self, recorder: Recorder, listed_at: str) -> None:
         contents = [one.content for one in recorder.recordings]
@@ -185,20 +210,12 @@ class Run:
         if made is None:
             self.empty.add((recorder.account, recorder.key))
             return say("nothing_to_draw", **at)
-        head, rows = made[0], made[1] + torn
+        head = made[0]
+        rows = listen.told(made[1] + torn, self.held_back.of(recorder.account), listen.farmed(head["zone"], recorder.spot))
         self.names |= {name[0] for row in rows for name in row["named"] or []}
-        digest = digest_of(head, rows)
-        if (recorder.account, recorder.key) in self.held and self.state.digest(recorder.account, recorder.key) == digest:
+        if (recorder.account, recorder.key) in self.held and self.state.digest(recorder.account, recorder.key) == digest_of(head, rows):
             return None
-        try:
-            self.tables.publish(recorder.account, recorder.key, head, rows)
-        except LeftOut:
-            return say("left_out", **at)
-        except Refused as error:
-            self.whole = False
-            return say("not_published", **at, why=str(error))
-        self.state.published(recorder.account, recorder.key, digest)
-        return say("published", **at, recordings=len(rows), named=recorder.spot is not None)
+        return self.publish(recorder.account, recorder.key, head, rows)
 
 
 def listed(state: State, out: set[str], only: str | None) -> tuple[set[tuple[str, str]], list[Recorder], dict[str, int], set[tuple[str, str]]]:
@@ -233,20 +250,20 @@ def main() -> int:
         say("already_running")
         return 0
     try:
-        return go(args, State(folder / "soundclocks.sqlite"))
-    except (web.Failed, web.Gone, Refused) as error:
+        return go(args, State(folder / "soundclocks.sqlite"), hold_back.read(folder))
+    except (web.Failed, web.Gone, Refused, hold_back.Unclear) as error:
         say("failed", why=str(error))
         return 1
 
 
-def go(args: argparse.Namespace, state: State) -> int:
+def go(args: argparse.Namespace, state: State, held_back: hold_back.HoldBack) -> int:
     number = look.closed_round(json.loads(web.ask(look.CALENDAR)), now())
     if number is None or (not args.now and not args.plan and state.get("round") == str(number)):
         return 0
     tables = None if args.plan else Tables()
     began, listed_at = time.monotonic(), now().isoformat(timespec="seconds")
     there, mine, new, torn = listed(state, tables.left_out() if tables else set(), args.only)
-    say("listed", round=number, recorders=len(mine), recordings=sum(len(one.recordings) for one in mine), new=sum(new.values()), without_a_place=sum(one.spot is None for one in mine))
+    say("listed", round=number, recorders=len(mine), recordings=sum(len(one.recordings) for one in mine), new=sum(new.values()), without_a_place=sum(one.spot is None for one in mine), held_back=len(held_back.wishes))
     if tables is None:
         return 0
 
@@ -256,7 +273,8 @@ def go(args: argparse.Namespace, state: State) -> int:
         return get_tz(spot[1], spot[0])
 
     with listen.Ear(int(os.environ.get("SOUNDCLOCKS_WORKERS") or 5)) as ear:
-        run = Run(state, tables, number, ear, zone_of, torn=torn)
+        run = Run(state, tables, number, ear, zone_of, torn=torn, held_back=held_back)
+        run.hold_now(args.only)
         for recorder in mine:
             run.one(recorder, listed_at)
     if args.only is None:
