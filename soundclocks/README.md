@@ -130,6 +130,17 @@ Stop it: `launchctl bootout gui/$(id -u)/app.gainforest.soundclocks`. What is up
 To take one community down, in gainforest-app: `scripts/soundclocks.ts leave-out <did>`.
 It takes effect at once in the tables, and this job publishes nothing of it until `let-in`.
 
+## The dataset
+
+What two models hear in each recording is also a dataset on the Hugging Face Hub, `gainforest/soundclock-results`. It is private,
+and it is made on the cluster by Ostrom. This job sends nothing there and needs no token for it.
+
+## How it stands
+
+`python -m soundclocks.status` prints one line of JSON: whether a run is going, how the last one ended and what it left waiting,
+and the last day that is done. Counts only, never an account, a recorder, a place or a species.
+The button of the sims (pi-durable-sims-ext, `soundclocks`) reads it. It comes from `state/last.json`, which each run over everybody writes.
+
 ## Where it runs, and how long
 
 On **bumi-1**. bumi-0 answers the index for every app, and this takes most
