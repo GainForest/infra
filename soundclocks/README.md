@@ -1,6 +1,6 @@
 # soundclocks
 
-Makes the soundclock of every recorder after each BioBlitz round: a recorder's
+Makes the soundclock of every recorder, every day, with or without a BioBlitz round: a recorder's
 recordings drawn as one day of 24 hours, with how loud each band of pitch was
 and the species a computer named. Nobody has to press anything. It publishes to
 GainForest's own tables, which gainforest-app reads while its setting
@@ -10,11 +10,11 @@ It has run on **bumi-1** since 28 December 2026, in `~/Services/soundclocks`.
 
 ## What a run does
 
-1. Asks the BioBlitz calendar which round closed last. A round counts as closed
-   48 hours after its end, when its grace for late uploads has passed: Wednesday
-   00:00 UTC. If that round is done already, the run ends there.
+1. If a run of today (UTC) has reached its end already, it ends there and asks nobody anything. A run counts
+   for the day it began on. Else it asks the BioBlitz calendar which round closed last, 48 hours after its end.
+   That decides nothing: the tables want a number beside each soundclock. One that has not changed keeps the number it had.
 2. Lists every recorder and recording from the public index, not only those
-   entered in the round. If the index gives fewer than it says it has, the run stops.
+   entered in a round. If the index gives fewer than it says it has, the run stops.
    A record it has and cannot give, as anyone can write a broken one, stops nothing:
    the log says `unread`, and no recorder that is still there is taken down.
 3. For each recorder, those with the least new sound first, it works out the
@@ -43,9 +43,18 @@ There is nothing to do by hand. Each batch of up to 90 recordings is written to
 there and works out no recording twice. launchd starts a run every hour, and a
 second one ends at once while the first is going.
 
+| The run | The next one |
+| --- | --- |
+| reached its end, `"whole": true` | the next day |
+| reached its end, `"whole": false`: a recording could not be fetched, or the database would not take a soundclock | the next day, which tries those again |
+| failed, or was stopped: the index, the calendar or the database did not answer, the machine slept or crashed | within the hour |
+
+What is left waits for the next day because each run lists the whole index, about
+150,000 recordings. `--now` tries it sooner.
+
 A recorder is published only once all of its recordings are settled. Until then
 the last good soundclock stays up. A recording that could not be fetched is tried
-again by the next run. Once that has failed on six dates (UTC), it counts as gone.
+again by the next day's run. Once that has failed on six dates (UTC), it counts as gone.
 
 The rules are modelled in gainforest-app, `spec/Soundclock.tla`. Changing what is
 worked out means changing `PIPELINE` in `soundclocks/state.py`, after which
@@ -115,10 +124,10 @@ mkdir -p logs
 
 set -a; . ./job.env; set +a
 .venv/bin/python -m soundclocks.run --now --only <did>   # one account first
-.venv/bin/python -m soundclocks.run                      # everything
+.venv/bin/python -m soundclocks.run                      # everything, if today's run is not done
 ```
 
-Then every hour:
+Then every hour, for one run a day:
 
 ```sh
 sed "s|__DIR__|$PWD|g" launchd/app.gainforest.soundclocks.plist > ~/Library/LaunchAgents/app.gainforest.soundclocks.plist
@@ -162,5 +171,8 @@ It costs nothing but the power: R2 charges nothing for what is fetched.
 One JSON object a line in `logs/soundclocks.log`: `listed`, `worked`, `published`,
 `waits` (recordings that could not be fetched), `left_out`, `taken_down`,
 `not_taken_down`, `unread`, `kept` (nothing the index gave can be drawn, and what is up is still there), `done`.
-It names accounts and recorders, never a species. The exit code is 1 when something is left for the next run.
-It is 0 after `not_taken_down` too: what may be gone is looked at again after the next round, or with `--now`.
+It names accounts and recorders, never a species. A day has one `done`, with the `day` it is for. An hour with nothing to do writes nothing.
+
+The exit code is 1 when a run failed or left something for the next (`"whole": false`), and 0 when it left nothing or had nothing to do.
+So it is 0 again an hour after a run that left something: look at the last `done` for that.
+It is 0 after `not_taken_down` too: what may be gone is looked at again the next day, or with `--now`.

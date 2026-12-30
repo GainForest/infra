@@ -1,8 +1,8 @@
-"""The soundclock of every recorder, after each BioBlitz round.
+"""The soundclock of every recorder, every day, with or without a BioBlitz round.
 
-    python -m soundclocks.run               one run: does nothing until another round has closed, its grace included
+    python -m soundclocks.run               one run: does nothing when a run of today, by UTC, has reached its end
     python -m soundclocks.run --plan        says what a run would do, and fetches, writes and publishes nothing
-    python -m soundclocks.run --now         a run whether or not a round has closed since the last
+    python -m soundclocks.run --now         a run whether or not today's is done
     python -m soundclocks.run --only <did>  one account alone, with --now or --plan
 
 The rules are modelled in gainforest-app, spec/Soundclock.tla: no recording is worked out twice, a soundclock is published
@@ -114,7 +114,7 @@ def soundclock(recorder: Recorder, settled: dict[str, Settled], number: int, lis
 
 
 def digest_of(head: dict, rows: list[dict]) -> str:
-    """The same for the same soundclock, whichever round it was made in."""
+    """The same for the same soundclock, whichever day and round it was made in: a day with nothing new publishes nothing."""
     lasting = {name: value for name, value in head.items() if name not in ("round", "listed_at")}
     return hashlib.sha256(json.dumps([lasting, rows], sort_keys=True).encode()).hexdigest()
 
@@ -122,7 +122,7 @@ def digest_of(head: dict, rows: list[dict]) -> str:
 def take_down(held: set[tuple[str, str]], there: set[tuple[str, str]], tables: Tables) -> None:
     """A recorder that was deleted, or whose recordings all were, has no soundclock. A community may leave with all of its
     own, however many. Many recorders or communities at once are a fault of the index and no wish: then all stay up, the log
-    says so, and the run goes on, as stopping here would have it list everything again every hour. The next round's asks again.
+    says so, and the run goes on, as stopping here would have it list everything again every hour. The next day's asks again.
     One taken down by mistake is back after the next run, with nothing worked out again."""
     gone = held - there
     left = {account for account, _ in gone} - {account for account, _ in there}
@@ -219,9 +219,9 @@ def listed(state: State, out: set[str], only: str | None) -> tuple[set[tuple[str
 
 
 def main() -> int:
-    ask = argparse.ArgumentParser(description="Makes the soundclock of every recorder after each BioBlitz round.")
+    ask = argparse.ArgumentParser(description="Makes the soundclock of every recorder, once a day by UTC.")
     ask.add_argument("--plan", action="store_true", help="say what a run would do, and do nothing")
-    ask.add_argument("--now", action="store_true", help="run whether or not a round has closed since the last")
+    ask.add_argument("--now", action="store_true", help="run whether or not today's run is done")
     ask.add_argument("--only", metavar="DID", help="one account alone")
     args = ask.parse_args()
     folder = pathlib.Path(os.environ.get("SOUNDCLOCKS_STATE", "state"))
@@ -232,6 +232,9 @@ def main() -> int:
     except BlockingIOError:
         say("already_running")
         return 0
+    # Before anything is asked of anyone, so an hour with nothing to do cannot fail.
+    if not args.now and not args.plan and State(folder / "soundclocks.sqlite").get("day") == now().date().isoformat():
+        return 0
     try:
         return go(args, State(folder / "soundclocks.sqlite"))
     except (web.Failed, web.Gone, Refused) as error:
@@ -241,10 +244,10 @@ def main() -> int:
 
 def go(args: argparse.Namespace, state: State) -> int:
     number = look.closed_round(json.loads(web.ask(look.CALENDAR)), now())
-    if number is None or (not args.now and not args.plan and state.get("round") == str(number)):
-        return 0
+    if number is None:
+        raise web.Failed("the calendar has no round that has closed, and the tables ask for one")
     tables = None if args.plan else Tables()
-    began, listed_at = time.monotonic(), now().isoformat(timespec="seconds")
+    began, day, listed_at = time.monotonic(), now().date().isoformat(), now().isoformat(timespec="seconds")
     there, mine, new, torn = listed(state, tables.left_out() if tables else set(), args.only)
     say("listed", round=number, recorders=len(mine), recordings=sum(len(one.recordings) for one in mine), new=sum(new.values()), without_a_place=sum(one.spot is None for one in mine))
     if tables is None:
@@ -262,9 +265,11 @@ def go(args: argparse.Namespace, state: State) -> int:
     if args.only is None:
         take_down(run.held, there - run.empty, tables)
     add_photos(run.names, tables, state)
-    if run.whole and args.only is None:
-        state.put("round", str(number))
-    say("done", round=number, whole=run.whole, minutes=round((time.monotonic() - began) / 60, 1))
+    if args.only is None:
+        # Done though something may be left: asking for that every hour would list the whole index each time. A run that failed
+        # does not come here, so the next hour's starts again. The day is the one it began on, also when it ends on another.
+        state.put("day", day)
+    say("done", day=day, round=number, whole=run.whole, minutes=round((time.monotonic() - began) / 60, 1))
     return 0 if run.whole else 1
 
 

@@ -1,4 +1,5 @@
-"""What there is to work on: the last round that closed, and every recorder with its recordings, from the public index."""
+"""What there is to work on: every recorder with its recordings, from the public index. And the last round that closed,
+which the tables have beside each soundclock and which decides nothing."""
 import dataclasses
 import datetime
 import json
