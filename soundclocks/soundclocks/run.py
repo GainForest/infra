@@ -23,6 +23,7 @@ from . import listen, look, photos, sound, web
 from .look import Recorder, Recording
 from .state import PIPELINE, Settled, State
 from .tables import LeftOut, Refused, Tables
+from . import dataset, status
 
 RECORDER, RECORDING = "appGainforestAcDeployment", "appGainforestAcAudio"
 #: The most files, and bytes of sound, in one batch. Two are held in memory at once.
@@ -37,6 +38,7 @@ def now() -> datetime.datetime:
 
 def say(event: str, **more: object) -> None:
     print(json.dumps({"at": now().isoformat(timespec="seconds"), "event": event, **more}, ensure_ascii=False), flush=True)
+    status.heard(event, more)
 
 
 def fetch(one: Recording) -> tuple[Recording, tuple | None, Settled | None, str]:
@@ -204,6 +206,7 @@ class Run:
 def listed(state: State, out: set[str], only: str | None) -> tuple[set[tuple[str, str]], list[Recorder], dict[str, int], set[tuple[str, str]]]:
     """The recorders that may have a soundclock, those this run is for, how many recordings each has that are new here, and the
     recordings the index has and could not give. Fewest first, so a long run shows something early."""
+    status.heard("began", {})
     deployments, unnamed = look.every(RECORDER, look.RECORDERS)
     records, unread = look.every(RECORDING, look.RECORDINGS)
     found = look.recorders(deployments, records)
@@ -215,6 +218,7 @@ def listed(state: State, out: set[str], only: str | None) -> tuple[set[tuple[str
     torn = {look.parts(uri) for uri in look.standing(records, unread, RECORDING) - {row["uri"] for row in records}} if unread else set()
     mine = [one for one in found if one.account not in out and only in (None, one.account)]
     new = {one.key: len(one.recordings) - len(state.of([each.content for each in one.recordings])) for one in mine}
+    dataset.listed(mine, there, torn | {look.parts(row["uri"]) for row in records}, torn)
     return there, sorted(mine, key=lambda one: new[one.key]), new, torn
 
 
@@ -226,6 +230,8 @@ def main() -> int:
     args = ask.parse_args()
     folder = pathlib.Path(os.environ.get("SOUNDCLOCKS_STATE", "state"))
     folder.mkdir(parents=True, exist_ok=True)
+    if not args.plan and args.only is None:
+        status.follow(folder)
     lock = open(folder / "lock", "w")
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -261,6 +267,7 @@ def go(args: argparse.Namespace, state: State) -> int:
             run.one(recorder, listed_at)
     if args.only is None:
         take_down(run.held, there - run.empty, tables)
+        dataset.keep(say, state, tables.left_out)
     add_photos(run.names, tables, state)
     if run.whole and args.only is None:
         state.put("round", str(number))
