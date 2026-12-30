@@ -23,7 +23,7 @@ from . import listen, look, photos, sound, web
 from .look import Recorder, Recording
 from .state import PIPELINE, Settled, State
 from .tables import LeftOut, Refused, Tables
-from . import dataset, status
+from . import status
 
 RECORDER, RECORDING = "appGainforestAcDeployment", "appGainforestAcAudio"
 #: The most files, and bytes of sound, in one batch. Two are held in memory at once.
@@ -218,7 +218,6 @@ def listed(state: State, out: set[str], only: str | None) -> tuple[set[tuple[str
     torn = {look.parts(uri) for uri in look.standing(records, unread, RECORDING) - {row["uri"] for row in records}} if unread else set()
     mine = [one for one in found if one.account not in out and only in (None, one.account)]
     new = {one.key: len(one.recordings) - len(state.of([each.content for each in one.recordings])) for one in mine}
-    dataset.listed(mine, there, torn | {look.parts(row["uri"]) for row in records}, torn)
     return there, sorted(mine, key=lambda one: new[one.key]), new, torn
 
 
@@ -267,7 +266,6 @@ def go(args: argparse.Namespace, state: State) -> int:
             run.one(recorder, listed_at)
     if args.only is None:
         take_down(run.held, there - run.empty, tables)
-        dataset.keep(say, state, tables.left_out)
     add_photos(run.names, tables, state)
     if run.whole and args.only is None:
         state.put("round", str(number))

@@ -132,65 +132,13 @@ It takes effect at once in the tables, and this job publishes nothing of it unti
 
 ## The dataset
 
-What every recording came to is also kept in a **private** dataset on the Hugging Face Hub, `gainforest/soundclock-results`:
-one row for each recording and model, with its time and place, the loudness, every species with its score, or why there is no
-result. [`soundclocks/dataset-card.md`](soundclocks/dataset-card.md) has the columns, and is the page people see there.
-It has no sound and no address of any. `state/` is the working copy and this is the lasting one.
-
-- **When.** At the end of each run over everybody, after the soundclocks are published. Nothing that goes wrong there stops a
-  run: the log says `dataset_failed`, and the next run sends what is missing. Without `HF_TOKEN` nothing is sent.
-- **Private.** Before each write the job asks the Hub whether the dataset is private, and refuses if it is not or if the Hub does
-  not say. It cannot make a dataset and never changes who sees one.
-- **Files.** `data/<model>/<recorder>/<month>-<content>.parquet`, one for a recorder's rows of a month. The name says the
-  content, so the list of files alone tells what is new, and a deletion costs one small file. No path or commit names anybody.
-  126,500 recordings are about 10 MB in 130 files, sent in about 10 seconds.
-- **Deletions.** What was deleted in the app, or left out, leaves with the next run. The dataset keeps **no earlier version**:
-  after each commit the run has the Hub delete every content that the newest version does not name, for good, and looks again
-  whether it did. A new commit alone, or a squashed history, [would leave it readable](https://huggingface.co/docs/hub/security-removing-sensitive-data).
-  The Hub may show the bare names of old files, which say nothing, for about an hour more.
-- **A fault of the index.** If more than a tenth of the recorders or rows are gone at once, they stay, and the log says
-  `dataset_held`. A community that left whole counts as one. Once somebody has looked and they are gone indeed:
-  `SOUNDCLOCKS_LET_GO=1 .venv/bin/python -m soundclocks.run --now`.
-- **Another model.** A row belongs to a model and version. Give it an entry in `MODELS` (`soundclocks/dataset.py`) and a name of its own in
-  the `pipeline` column of `settled`: it gets its own folder, and its own answer to what is new. Changing `PIPELINE` needs an entry too.
-
-The rules are modelled in [`spec/Dataset.tla`](spec/Dataset.tla): an upload that failed or stopped half way, two runs at
-once, and a deletion against an upload. **One machine sends.** With two, one could have the Hub delete what the other had just
-sent and not yet listed. The next run would mend that, but a dataset that is always in step needs one sender.
-
-```sh
-java -cp tla2tools.jar tlc2.TLC -config OneMachine.cfg DatasetRuns.tla      # in spec/, two minutes; TwoMachines.cfg is the other
-```
-
-### Set it up
-
-1. Sign in to huggingface.co as **gainforest**. [Make a new dataset](https://huggingface.co/new-dataset): name `soundclock-results`, **Private**.
-2. [Make a token](https://huggingface.co/settings/tokens/new?tokenType=fineGrained&displayName=soundclocks-bumi-1&repos=dataset:gainforest/soundclock-results&repoPermissions=repo.write):
-   fine-grained, with write access to that dataset and nothing else. Put it in `job.env` as `HF_TOKEN`, by hand, and nowhere else.
-3. `.venv/bin/pip install -r requirements.txt`, then, with `job.env` read as in Setup:
-
-```sh
-.venv/bin/python -m soundclocks.dataset check   # writes a try file, replaces it and has the Hub delete both for good
-.venv/bin/python -m soundclocks.run --now       # sends everything this machine has; it listens only to what is new
-```
-
-`check` has to say `"private": true`, `"for_this_dataset_only": true` and `"deleted_for_good": 2`. If it says that the token reaches
-more, look at the token's page, and make it again if that is so.
-
-### A new machine
-
-Set it up as above, with the old one off, and take back what the dataset has before the first run, so nothing is listened to twice:
-
-```sh
-.venv/bin/python -m soundclocks.dataset restore
-```
-
-`state/` can be deleted and made again this way. The next run then publishes every soundclock once more, unchanged.
+What two models hear in each recording is also a dataset on the Hugging Face Hub, `gainforest/soundclock-results`. It is private,
+and it is made on the cluster by Ostrom. This job sends nothing there and needs no token for it.
 
 ## How it stands
 
 `python -m soundclocks.status` prints one line of JSON: whether a run is going, how the last one ended and what it left waiting,
-the day that is done, and whether the dataset is in step. Counts only, never an account, a recorder, a place or a species.
+and the last day that is done. Counts only, never an account, a recorder, a place or a species.
 The button of the sims (pi-durable-sims-ext, `soundclocks`) reads it. It comes from `state/last.json`, which each run over everybody writes.
 
 ## Where it runs, and how long

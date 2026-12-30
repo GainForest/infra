@@ -18,8 +18,6 @@ FILE = "last.json"
 KEPT = {
     "listed": ("recorders", "recordings", "new"),
     "done": ("day", "whole", "minutes"),
-    "dataset": ("in_step", "rows", "files", "bytes", "sent", "withdrawn", "old_deleted", "waiting"),
-    "dataset_held": ("rows",),
 }
 
 _folder: pathlib.Path | None = None
@@ -71,12 +69,6 @@ def heard(event: str, more: dict) -> None:
             held["reached"] = {"began": _now["began"], "ended": _now["ended"], "day": found.get("day") or _now["began"][:10], "whole": more["whole"]}
     elif event in ("began", "listed"):
         _now.update(found)
-    elif event == "dataset":
-        held["dataset"] = {"at": moment(), **found}
-    elif event in ("dataset_failed", "dataset_refused", "dataset_held", "dataset_off"):
-        was = held.get("dataset") or {}
-        # `why` is one of this job's own sentences, and holds what was asked and a number.
-        held["dataset"] = {**was, "at": moment(), "in_step": False, "problem": more.get("why", ""), "in_step_at": was.get("at") if was.get("in_step") else was.get("in_step_at"), **({"held": found["rows"]} if found else {})}
     else:
         return
     # A note about the run is never worth the run.
@@ -105,7 +97,6 @@ def status(folder: pathlib.Path) -> dict:
         "done_today": (held.get("reached") or {}).get("day") == moment()[:10],
         "run": run and {name: value for name, value in run.items() if name != "pid"},
         "reached": held.get("reached"),
-        "dataset": held.get("dataset"),
     }
 
 
