@@ -14,7 +14,8 @@
     <string>-c</string>
     <string>set -a; . ./job.env; set +a; exec .venv/bin/python -m soundclocks.run</string>
   </array>
-  <!-- Every hour. A run with no new round to do ends after one question to the calendar. -->
+  <!-- Every hour, for one run a day: once a run of today (UTC) has reached its end, the others end at once and ask
+       nobody anything. So a run that failed, or a machine that slept, catches up within the hour. -->
   <key>StartInterval</key>
   <integer>3600</integer>
   <key>RunAtLoad</key>
