@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Replace __DIR__ with the absolute path of this folder. See README. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>app.gainforest.site-facts</string>
+  <key>WorkingDirectory</key>
+  <string>__DIR__</string>
+  <!-- job.env holds the keys, so it is read here and never written into this file. -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/sh</string>
+    <string>-c</string>
+    <string>set -a; . ./job.env; set +a; exec .venv/bin/python -m sitefacts.run</string>
+  </array>
+  <!-- Every hour, so what is up of a site that was deleted or hidden goes soon. A run with nothing new to work out takes about a minute. -->
+  <key>StartInterval</key>
+  <integer>3600</integer>
+  <key>RunAtLoad</key>
+  <true/>
+  <!-- Behind everything else the machine does. -->
+  <key>Nice</key>
+  <integer>15</integer>
+  <key>LowPriorityIO</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>__DIR__/logs/site-facts.log</string>
+  <key>StandardErrorPath</key>
+  <string>__DIR__/logs/site-facts.log</string>
+</dict>
+</plist>

@@ -1,0 +1,126 @@
+import dataclasses
+import math
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import numpy
+import rasterio
+from shapely.geometry import box
+
+from sitefacts import web, window, work
+from sitefacts.catalogue import LAYERS, canopy, copernicus, hansen, worldcover
+
+BY_NAME = {layer.name: layer for layer in LAYERS}
+STEP = 0.00025
+
+
+class Files(unittest.TestCase):
+    """The names of the files a site is in, which each map writes in its own way."""
+
+    def test_each_map_names_its_squares_as_it_does(self):
+        nemus = (-68.0, -8.2, -67.9, -8.1)
+        self.assertEqual([url.rsplit("/", 1)[1] for url in worldcover(nemus)], ["ESA_WorldCover_10m_2021_v200_S09W069_Map.tif"])
+        self.assertEqual([url.rsplit("_lossyear_", 1)[1] for url in hansen(nemus)], ["00N_070W.tif"])
+        self.assertEqual([url.rsplit("/", 1)[1] for url in copernicus(nemus)], ["Copernicus_DSM_COG_10_S09_00_W068_00_DEM.tif"])
+        self.assertEqual([url.rsplit("/", 1)[1] for url in canopy(nemus)], ["2100131.tif"])
+
+    def test_a_site_over_an_edge_is_in_both(self):
+        self.assertEqual(len(worldcover((2.9, 1, 3.1, 1.1))), 2)
+        self.assertEqual(len(canopy((-0.1, -0.1, 0.1, 0.1))), 4)
+
+
+class Worked(unittest.TestCase):
+    """A made-up map on this disk, read the way the real ones are over the web."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name) / "map.tif"
+        # No question to a server, and the file read from the disk.
+        for name, stand_in in (("is_there", lambda url: True), ("SETTINGS", {})):
+            patch = mock.patch.object(window, name, stand_in)
+            patch.start()
+            self.addCleanup(patch.stop)
+        real = rasterio.open
+        patch = mock.patch.object(window.rasterio, "open", lambda path, *rest, **more: real(str(path).removeprefix("/vsicurl/"), *rest, **more))
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def layer(self, name: str, values: numpy.ndarray, nodata: float | None = None):
+        high, wide = values.shape
+        with rasterio.open(self.path, "w", driver="GTiff", width=wide, height=high, count=1, dtype=values.dtype, crs="EPSG:4326", transform=rasterio.Affine(STEP, 0, 10, 0, -STEP, 1), nodata=nodata) as file:
+            file.write(values, 1)
+        return dataclasses.replace(BY_NAME[name], files=lambda _: [str(self.path)])
+
+    def site(self, left: int, top: int, wide: int, high: int):
+        """A site of whole pixels of the map."""
+        return box(10 + left * STEP, 1 - (top + high) * STEP, 10 + (left + wide) * STEP, 1 - top * STEP)
+
+    def test_a_fact_is_of_the_outline_and_not_of_the_kilometre_round_it(self):
+        values = numpy.full((400, 400), 12, "uint8")
+        # A quarter of the site lost its trees; everything round it did too.
+        values[100:200, 100:200] = 0
+        values[100:150, 100:150] = 3
+        made = work.of(self.layer("tree-loss", values), self.site(100, 100, 100, 100))
+        self.assertEqual(made.fact, {"name": "tree-loss", "value": 25.0, "around": False})
+
+    def test_nought_is_a_pixel_that_lost_nothing(self):
+        made = work.of(self.layer("tree-loss", numpy.zeros((400, 400), "uint8")), self.site(100, 100, 50, 50))
+        self.assertEqual(made.fact, {"name": "tree-loss", "value": 0.0, "around": False})
+        self.assertIsNone(made.clip)
+
+    def test_a_site_too_small_for_a_map_has_one_value_for_around_it_and_no_layer(self):
+        values = numpy.full((400, 400), 90, "uint8")
+        layer = self.layer("intactness", values.astype("float32") / 100)
+        self.assertEqual(work.of(layer, self.site(100, 100, 9, 11)).fact, {"name": "intactness", "value": 90, "around": True})
+        self.assertIsNone(work.of(layer, self.site(100, 100, 9, 11)).clip)
+        whole = work.of(layer, self.site(100, 100, 10, 10))
+        self.assertEqual((whole.fact["around"], whole.clip is not None), (False, True))
+
+    def test_nothing_is_said_where_the_map_knows_less_than_half_of_the_site(self):
+        values = numpy.zeros((400, 400), "uint8")
+        values[100:200, 100:140] = 10
+        self.assertIsNone(work.of(self.layer("tree-cover", values), self.site(100, 100, 100, 100)).fact)
+        values[100:200, 100:180] = 10
+        self.assertEqual(work.of(self.layer("tree-cover", values), self.site(100, 100, 100, 100)).fact["value"], 100)
+
+    def test_mangroves_are_trees_too(self):
+        values = numpy.full((400, 400), 30, "uint8")
+        values[100:200, 100:130], values[100:200, 130:150] = 10, 95
+        self.assertEqual(work.of(self.layer("tree-cover", values), self.site(100, 100, 100, 100)).fact["value"], 50)
+
+    def test_a_clip_is_only_the_window_and_holds_its_colours(self):
+        values = numpy.zeros((400, 400), "uint8")
+        values[120:140, 120:140] = 23
+        made = work.of(self.layer("tree-loss", values), self.site(100, 100, 100, 100))
+        self.assertEqual(made.legend[-1], {"colour": "#8f1238", "low": 21, "high": 25})
+        self.path.with_name("clip.tif").write_bytes(made.clip)
+        with rasterio.open(self.path.with_name("clip.tif")) as clip:
+            margin = math.ceil(window.MARGIN_METRES / 111_320 / STEP)
+            self.assertAlmostEqual(clip.width, 100 + 2 * margin, delta=2)
+            self.assertEqual((clip.dtypes, clip.nodata, clip.tags(ns="IMAGE_STRUCTURE")["LAYOUT"]), (("uint8",), 0, "COG"))
+            self.assertEqual(clip.colormap(1)[5], (0x8F, 0x12, 0x38, 255))
+            self.assertEqual(sorted(numpy.unique(clip.read(1))), [0, 5])
+
+    def test_a_file_that_cannot_be_read_is_no_answer_and_no_sea(self):
+        layer = self.layer("tree-loss", numpy.zeros((10, 10), "uint8"))
+        self.path.write_bytes(b"not a map")
+        with self.assertRaises(web.Failed):
+            work.of(layer, self.site(1, 1, 5, 5))
+
+
+class Catalogue(unittest.TestCase):
+    def test_every_layer_says_where_it_is_from_and_none_forbids_commercial_use(self):
+        for layer in LAYERS:
+            source = layer.source
+            self.assertTrue(all((source.title, source.years, source.licence, source.credit)), layer.name)
+            self.assertTrue(source.licence_url.startswith("https://") and source.page.startswith("https://"), layer.name)
+            self.assertNotIn("NC", source.licence)
+
+    def test_the_steps_of_height_begin_at_the_lowest_land(self):
+        for low, high in ((0, 4), (3, 60), (150, 230), (-5, 2_900)):
+            classes = BY_NAME["elevation"].classes(numpy.linspace(low, high, 1000))
+            self.assertTrue(classes[0].low <= low + (high - low) * 0.02 and 1 <= len(classes) <= 7, (low, high))
+            self.assertEqual(sorted(one.low for one in classes), [one.low for one in classes])
