@@ -1,9 +1,11 @@
 import json
 import math
+import random
 import unittest
 from unittest import mock
 
 import shapely
+from rasterio.errors import CRSError
 
 from sitefacts import outline
 from sitefacts.outline import MARGIN_METRES, Unusable, area_in, hectares, moved, with_margin
@@ -73,8 +75,9 @@ class Outline(unittest.TestCase):
 
     def test_a_machine_that_cannot_work_with_zones_at_all_blames_no_boundary(self):
         crs = {"type": "name", "properties": {"name": "urn:ogc:def:crs:EPSG::32632"}}
-        with mock.patch.object(outline, "moved", side_effect=RuntimeError("no such file: proj.db")), self.assertRaises(RuntimeError):
-            area_in(text([[500_000, 100_000], [501_000, 100_000], [501_000, 101_000], [500_000, 100_000]], crs=crs))
+        for error in (RuntimeError("no such file: proj.db"), CRSError("no such file: proj.db")):
+            with mock.patch.object(outline, "moved", side_effect=error), self.assertRaises(RuntimeError):
+                area_in(text([[500_000, 100_000], [501_000, 100_000], [501_000, 101_000], [500_000, 100_000]], crs=crs))
 
     def test_the_margin_is_a_kilometre_every_way_at_any_latitude(self):
         for lat in (0.5, -35, 62):
@@ -85,6 +88,15 @@ class Outline(unittest.TestCase):
             away = [inner.distance(shapely.Point(corner)) for corner in outer.exterior.coords]
             self.assertAlmostEqual(min(away), MARGIN_METRES, delta=12)
             self.assertAlmostEqual(max(away), MARGIN_METRES, delta=12)
+
+    def test_plots_far_apart_have_a_margin_each_and_nothing_between(self):
+        chance = random.Random(1)
+        for _ in range(200):
+            corners = [(10 + chance.random() * 3, 1 + chance.random() * 3) for _ in range(chance.randint(2, 5))]
+            plots = [shapely.box(x, y, x + 0.01, y + 0.01) for x, y in corners]
+            wide = with_margin(shapely.unary_union(plots))
+            self.assertTrue(wide.is_valid)
+            self.assertAlmostEqual(wide.symmetric_difference(shapely.unary_union([with_margin(one) for one in plots])).area, 0, delta=1e-7)
 
     def test_the_margin_is_as_wide_at_both_ends_of_a_tall_site(self):
         for south, north in ((60, 63.99), (-63.99, -60)):

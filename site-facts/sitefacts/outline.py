@@ -65,6 +65,9 @@ def with_margin(area: BaseGeometry) -> BaseGeometry:
     bands = [box(west, low, east, low + BAND) for low in numpy.arange(south, north, BAND)]
     round_each = []
     for piece in shapely.get_parts(shapely.intersection(area, bands)):
+        # A band between two plots holds nothing.
+        if piece.is_empty:
+            continue
         # A degree of longitude is shorter by this much here than one of latitude, so a circle has to be drawn on a plane where they are alike.
         shorter = max(0.01, math.cos(math.radians(piece.centroid.y)))
         wide = affinity.scale(piece, shorter, 1, origin=(0, 0)).buffer(MARGIN_METRES / 111_320)
@@ -92,7 +95,11 @@ def in_degrees(piece: BaseGeometry, grid: str) -> BaseGeometry:
     # What GDAL raises here is of a private kind, which no other kind of rasterio's holds.
     except Exception:
         # The middle of the zone is always somewhere. Where it is not either, the fault is this machine's and no boundary's.
-        moved(Point(500_000, 5_000_000), grid, DEGREES)
+        try:
+            moved(Point(500_000, 5_000_000), grid, DEGREES)
+        # Of a kind `area_in` does not hold against the boundary: rasterio's own for a missing table of zones is a ValueError.
+        except Exception as error:
+            raise RuntimeError(f"zones cannot be worked with here: {type(error).__name__}") from None
         raise Unusable("not in its zone") from None
 
 
