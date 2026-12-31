@@ -45,10 +45,16 @@ class Looker:
     def start(self) -> None:
         # A fresh one and no copy of this, which has threads.
         fresh = multiprocessing.get_context("spawn")
-        self.pipe, theirs = fresh.Pipe()
-        self.process = fresh.Process(target=answer, args=(theirs,), daemon=True)
-        self.process.start()
-        theirs.close()
+        ours, theirs = fresh.Pipe()
+        process = fresh.Process(target=answer, args=(theirs,), daemon=True)
+        try:
+            process.start()
+        except Exception:
+            ours.close()
+            raise
+        finally:
+            theirs.close()
+        self.process, self.pipe = process, ours
         # Its first answer waits for its libraries too, which is not counted against a boundary.
         self.pipe.send("")
         if not self.pipe.poll(120):
@@ -66,6 +72,7 @@ class Looker:
     def why(self, text: str) -> str:
         """Why a boundary is no area that can be worked with, or nothing where it is one."""
         with self.turn:
+            late = 0
             for _ in range(TRIES):
                 if self.pipe is None:
                     self.start()
@@ -76,8 +83,11 @@ class Looker:
                         if broke is not None:
                             raise Broken(broke)
                         return why
+                    late += 1
                 except (EOFError, OSError):
-                    # It fell over: the boundary took all its memory, or somebody ended it.
+                    # It fell over, which may be the computer's doing and not the boundary's.
                     pass
                 self.end()
+            if late < TRIES:
+                raise Broken("the other process fell over")
             return "takes too long to work out"

@@ -127,6 +127,8 @@ def shown_of(account: str) -> set[str] | None:
     try:
         answer = json.loads(web.ask(SHOWN + urllib.parse.quote(account)))
         return {feature["properties"]["site"] for feature in answer["features"]}
+    except web.TooLarge:
+        return None
     except web.Gone:
         return set()
     except (web.Failed, ValueError, KeyError, TypeError):

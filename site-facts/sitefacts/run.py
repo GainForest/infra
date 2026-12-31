@@ -16,7 +16,7 @@ from .catalogue import LAYERS
 from .clips import PIPELINE, folder_of
 from .look import Site
 from .outline import area_in, hectares, with_margin
-from .tables import Held, LeftOut, Tables
+from .tables import Held, LeftOut, Tables, names_of
 
 #: How many layers of a site are read at once.
 THREADS = 4
@@ -217,10 +217,11 @@ def do(site: Site, up: Held | None, tables: Tables, store, doomed: Doomed, liste
     try:
         doomed.spare(site)
         row = row_of(site, store, listed_at)
-        # What is up of the same boundary is no worse than a part.
+        # What is up of the same boundary gives way to a part only where that part has all of it and more.
         if not row["whole"] and up is not None and up.boundary == site.boundary and up.pipeline == PIPELINE:
-            say("kept", **at)
-            return False
+            if up.whole or not tables.named(site.account, site.key) < names_of(row):
+                say("kept", **at)
+                return False
         tables.publish(site.account, site.key, row)
     except LeftOut:
         say("left_out", **at)

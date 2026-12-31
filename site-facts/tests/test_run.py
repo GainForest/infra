@@ -12,7 +12,7 @@ from unittest import mock
 from botocore.exceptions import ClientError, EndpointConnectionError
 
 from sitefacts import clips, look, run, web, work
-from sitefacts.tables import Held, LeftOut
+from sitefacts.tables import Held, LeftOut, names_of
 
 FOREST, OTHER = "did:plc:madeupforest", "did:plc:madeupother"
 FIELD = json.dumps({"type": "Polygon", "coordinates": [[[10, 1], [10.01, 1], [10.01, 1.01], [10, 1]]]})
@@ -35,6 +35,9 @@ class FakeTables:
 
     def held(self):
         return {at: Held(row["boundary"], row["pipeline"], row["whole"], tuple(row["clips"])) for at, row in self.rows.items()}
+
+    def named(self, account, site):
+        return names_of(self.rows[account, site])
 
     def publish(self, account, site, row):
         if account in self.out:
@@ -94,6 +97,32 @@ class Runs(unittest.TestCase):
         before = self.worked
         self.go()
         self.assertEqual(self.worked, before)
+
+    def test_a_fact_that_is_had_at_last_is_published_though_another_is_still_missing(self):
+        self.unread = {"rain", "tree-height"}
+        self.go()
+        names = lambda: {fact["name"] for fact in self.tables.rows[FOREST, "ridge"]["facts"]}
+        first = names()
+        self.unread = {"tree-height"}
+        self.assertEqual(self.go()[0], 1)
+        self.assertEqual(names() - first, {"rain"})
+        # The other way round nothing new is had, and what is up stays.
+        for self.unread in ({"tree-height"}, {"rain"}, {"rain", "tree-height"}):
+            row = self.tables.rows[FOREST, "ridge"]
+            code, lines = self.go()
+            self.assertEqual((code, len(self.said(lines, "kept"))), (1, 2))
+            self.assertIs(self.tables.rows[FOREST, "ridge"], row)
+        self.unread = set()
+        self.assertEqual(self.go()[0], 0)
+        self.assertTrue(self.tables.rows[FOREST, "ridge"]["whole"])
+
+    def test_a_process_that_falls_over_takes_nothing_down(self):
+        self.go()
+        row, self.records[0] = self.tables.rows[FOREST, "ridge"], record(FOREST, "ridge", AWAY)
+        with mock.patch.object(run.apart.Looker, "why", side_effect=run.apart.Broken("the other process fell over")):
+            self.assertEqual(self.go()[0], 1)
+        self.assertIs(self.tables.rows[FOREST, "ridge"], row)
+        self.assertEqual(self.go()[0], 0)
 
     def said(self, lines: list[dict], what: str) -> list[dict]:
         return [line for line in lines if line["what"] == what]
@@ -333,6 +362,11 @@ class Stored(unittest.TestCase):
 
 
 class Listed(unittest.TestCase):
+    def test_an_answer_of_the_app_that_is_too_long_hides_no_account(self):
+        for error, shown in ((web.TooLarge("too large"), None), (web.Failed("HTTP 500"), None), (web.Gone("HTTP 404"), set())):
+            with mock.patch.object(web, "ask", side_effect=error):
+                self.assertEqual(look.shown_of(FOREST), shown)
+
     def test_a_boundary_is_named_as_the_app_names_it(self):
         self.assertEqual(look.site_of(record(FOREST, "a")).boundary[:5], "text:")
         file = {"uri": f"at://{FOREST}/{look.KIND}/b", "value": {"location": {"blob": {"ref": {"$link": "bafyone"}}}}}

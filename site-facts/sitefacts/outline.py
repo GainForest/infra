@@ -3,6 +3,7 @@ import json
 import math
 import re
 
+import numpy
 import rasterio.warp
 import shapely
 from shapely import affinity
@@ -15,6 +16,8 @@ MOST_HECTARES = 2_000_000
 MOST_DEGREES = 4
 #: How much of the land round a site is drawn with it.
 MARGIN_METRES = 1_000
+#: A degree of longitude is taken to be as long all over a band of land this high, in degrees.
+BAND = 0.25
 #: How far a corner of a drawn circle may be from it, as a part of its radius, and the fewest corners a circle is drawn with.
 ROUND, FEWEST_CORNERS = 0.03, 12
 
@@ -58,8 +61,10 @@ def hectares(area: BaseGeometry) -> float:
 
 def with_margin(area: BaseGeometry) -> BaseGeometry:
     """An area and a kilometre round it, in degrees. Of a site of several plots, a kilometre round each, and not the land between."""
+    west, south, east, north = area.bounds
+    bands = [box(west, low, east, low + BAND) for low in numpy.arange(south, north, BAND)]
     round_each = []
-    for piece in shapely.get_parts(area):
+    for piece in shapely.get_parts(shapely.intersection(area, bands)):
         # A degree of longitude is shorter by this much here than one of latitude, so a circle has to be drawn on a plane where they are alike.
         shorter = max(0.01, math.cos(math.radians(piece.centroid.y)))
         wide = affinity.scale(piece, shorter, 1, origin=(0, 0)).buffer(MARGIN_METRES / 111_320)

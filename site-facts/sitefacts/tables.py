@@ -21,6 +21,10 @@ class Held:
     clips: tuple[str, ...]
 
 
+def names_of(row: dict) -> set[str]:
+    return {f"{kind} {one['name']}" for kind in ("facts", "layers") for one in row[kind]}
+
+
 class Tables:
     def __init__(self) -> None:
         self.origin, self.key = os.environ["SUPABASE_URL"].rstrip("/"), os.environ["SUPABASE_SERVICE_ROLE_KEY"]
@@ -43,6 +47,11 @@ class Tables:
     def held(self) -> dict[tuple[str, str], Held]:
         rows = self.rows("site_facts?select=account,site,boundary,pipeline,whole,clips&order=account,site")
         return {(row["account"], row["site"]): Held(row["boundary"], row["pipeline"], row["whole"], tuple(row["clips"])) for row in rows}
+
+    def named(self, account: str, site: str) -> set[str]:
+        """The facts and the layers that are up of one site, by name."""
+        rows = self.rows(f"site_facts?{urllib.parse.urlencode({'account': f'eq.{account}', 'site': f'eq.{site}'})}&select=facts,layers&order=account")
+        return names_of(rows[0]) if rows else set()
 
     def publish(self, account: str, site: str, row: dict) -> None:
         try:

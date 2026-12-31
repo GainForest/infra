@@ -38,3 +38,22 @@ class Apart(unittest.TestCase):
         with mock.patch.object(looker, "seconds", 20):
             looker.process.kill()
             self.assertEqual(looker.why(FIELD), "")
+
+    def test_a_process_that_falls_over_every_time_is_not_held_against_the_boundary(self):
+        looker, start = self.looker(), apart.Looker.start
+
+        def falls(self):
+            start(self)
+            self.process.kill()
+            self.process.join()
+
+        with mock.patch.object(apart.Looker, "start", falls), self.assertRaises(apart.Broken):
+            looker.why(FIELD)
+        self.assertEqual(looker.why(FIELD), "")
+
+    def test_one_that_cannot_be_started_leaves_nothing_behind(self):
+        looker = self.looker()
+        with mock.patch("multiprocessing.context.SpawnProcess.start", side_effect=OSError("no more processes")), self.assertRaises(OSError):
+            looker.why(FIELD)
+        looker.end()
+        self.assertEqual(looker.why(FIELD), "")

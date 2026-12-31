@@ -86,5 +86,13 @@ class Outline(unittest.TestCase):
             self.assertAlmostEqual(min(away), MARGIN_METRES, delta=12)
             self.assertAlmostEqual(max(away), MARGIN_METRES, delta=12)
 
+    def test_the_margin_is_as_wide_at_both_ends_of_a_tall_site(self):
+        for south, north in ((60, 63.99), (-63.99, -60)):
+            wide = with_margin(shapely.box(10, south, 10.01, north))
+            for lat in (south + 0.05, (south + north) / 2, north - 0.05):
+                left, _, right, _ = wide.intersection(shapely.box(0, lat, 20, lat + 1e-6)).bounds
+                for metres in ((10 - left) * 111_320 * math.cos(math.radians(lat)), (right - 10.01) * 111_320 * math.cos(math.radians(lat))):
+                    self.assertAlmostEqual(metres, MARGIN_METRES, delta=12)
+
 
 FIELD_WITH = '{"type":"Polygon","coordinates":[[[%s,1],[2,1],[2,2],[1,1]]]}'
