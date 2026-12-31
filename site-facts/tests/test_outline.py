@@ -1,8 +1,12 @@
 import json
 import math
 import unittest
+from unittest import mock
 
-from sitefacts.outline import Unusable, area_in, hectares
+import shapely
+
+from sitefacts import outline
+from sitefacts.outline import MARGIN_METRES, Unusable, area_in, hectares, moved, with_margin
 
 
 def around(lon: float, lat: float, metres: float, corners: int) -> list[list[float]]:
@@ -56,3 +60,31 @@ class Outline(unittest.TestCase):
         self.assertEqual(self.refused(text([[10, 1], [12, 1], [12, 3], [10, 3], [10, 1]])), "too large")
         far = {"type": "MultiPolygon", "coordinates": [[FIELD], [[[60, 1], [60.01, 1], [60.01, 1.01], [60, 1]]]]}
         self.assertEqual(self.refused(json.dumps(far)), "spread too far")
+
+    def test_whatever_somebody_writes_is_an_area_or_is_refused(self):
+        for written in ("[" * 10_000 + "]" * 10_000, '{"type":"Feature","geometry":' * 5_000 + "null" + "}" * 5_000, FIELD_WITH % ("1" + "0" * 400), FIELD_WITH % "NaN", FIELD_WITH % "Infinity", FIELD_WITH % '"a"', FIELD_WITH % "null", "", "null", "7", '"text"'):
+            self.assertIn(self.refused(written), ("not an area that can be read", "no area", "not in degrees"), written[:60])
+
+    def test_one_written_far_outside_its_zone_is_refused(self):
+        crs = {"type": "name", "properties": {"name": "urn:ogc:def:crs:EPSG::32632"}}
+        for east in (2e7, 1e12):
+            ring = [[east, 100_000], [east + 1000, 100_000], [east + 1000, 101_000], [east, 100_000]]
+            self.assertEqual(self.refused(text(ring, crs=crs)), "not in its zone")
+
+    def test_a_machine_that_cannot_work_with_zones_at_all_blames_no_boundary(self):
+        crs = {"type": "name", "properties": {"name": "urn:ogc:def:crs:EPSG::32632"}}
+        with mock.patch.object(outline, "moved", side_effect=RuntimeError("no such file: proj.db")), self.assertRaises(RuntimeError):
+            area_in(text([[500_000, 100_000], [501_000, 100_000], [501_000, 101_000], [500_000, 100_000]], crs=crs))
+
+    def test_the_margin_is_a_kilometre_every_way_at_any_latitude(self):
+        for lat in (0.5, -35, 62):
+            field = area_in(text([[one, two + lat] for one, two in FIELD]))
+            wide = with_margin(field)
+            here = f"+proj=aeqd +lat_0={field.centroid.y} +lon_0={field.centroid.x} +datum=WGS84 +units=m"
+            inner, outer = moved(field, outline.DEGREES, here), moved(wide, outline.DEGREES, here)
+            away = [inner.distance(shapely.Point(corner)) for corner in outer.exterior.coords]
+            self.assertAlmostEqual(min(away), MARGIN_METRES, delta=12)
+            self.assertAlmostEqual(max(away), MARGIN_METRES, delta=12)
+
+
+FIELD_WITH = '{"type":"Polygon","coordinates":[[[%s,1],[2,1],[2,2],[1,1]]]}'

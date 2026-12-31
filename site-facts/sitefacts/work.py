@@ -37,9 +37,9 @@ def legend_of(classes: list[Class], top: float | None) -> list[dict]:
 
 def drawn(window: Window, classes: list[Class]) -> bytes:
     """The window as a small GeoTIFF of its classes, each with its colour in the file, so whoever draws it needs nothing else.
-    Nought is what is not drawn: what the file does not know, and what is under the first class."""
+    Nought is what is not drawn: what is over a kilometre from the site, what the file does not know, and what is under the first class."""
     lows = numpy.array([one.low for one in classes])
-    which = numpy.where(window.known, numpy.digitize(window.values, lows), 0).astype("uint8")
+    which = numpy.where(window.known & window.near, numpy.digitize(window.values, lows), 0).astype("uint8")
     palette = {n + 1: (*bytes.fromhex(one.colour[1:]), 255) for n, one in enumerate(classes)}
     high, wide = which.shape
     shape = {"driver": "GTiff", "width": wide, "height": high, "count": 1, "dtype": "uint8", "crs": window.crs, "transform": window.transform, "nodata": 0}

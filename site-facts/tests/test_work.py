@@ -7,9 +7,10 @@ from unittest import mock
 
 import numpy
 import rasterio
+from shapely import union_all
 from shapely.geometry import box
 
-from sitefacts import web, window, work
+from sitefacts import outline, web, window, work
 from sitefacts.catalogue import LAYERS, canopy, copernicus, hansen, worldcover
 
 BY_NAME = {layer.name: layer for layer in LAYERS}
@@ -96,13 +97,35 @@ class Worked(unittest.TestCase):
         values[120:140, 120:140] = 23
         made = work.of(self.layer("tree-loss", values), self.site(100, 100, 100, 100))
         self.assertEqual(made.legend[-1], {"colour": "#8f1238", "low": 21, "high": 25})
-        self.path.with_name("clip.tif").write_bytes(made.clip)
-        with rasterio.open(self.path.with_name("clip.tif")) as clip:
-            margin = math.ceil(window.MARGIN_METRES / 111_320 / STEP)
+        with self.drawn(made.clip) as clip:
+            margin = math.ceil(outline.MARGIN_METRES / 111_320 / STEP)
             self.assertAlmostEqual(clip.width, 100 + 2 * margin, delta=2)
             self.assertEqual((clip.dtypes, clip.nodata, clip.tags(ns="IMAGE_STRUCTURE")["LAYOUT"]), (("uint8",), 0, "COG"))
             self.assertEqual(clip.colormap(1)[5], (0x8F, 0x12, 0x38, 255))
             self.assertEqual(sorted(numpy.unique(clip.read(1))), [0, 5])
+
+    def drawn(self, clip: bytes) -> rasterio.DatasetReader:
+        self.path.with_name("clip.tif").write_bytes(clip)
+        clip = rasterio.open(self.path.with_name("clip.tif"))
+        self.addCleanup(clip.close)
+        return clip
+
+    def test_only_the_site_and_a_kilometre_round_it_are_drawn_and_not_the_corners_of_the_box(self):
+        clip = self.drawn(work.of(self.layer("tree-loss", numpy.full((400, 400), 5, "uint8")), self.site(150, 150, 100, 100)).clip)
+        colours, reach = clip.read(1), outline.MARGIN_METRES / 111_320 / STEP
+        self.assertEqual([colours[0, 0], colours[0, -1], colours[-1, 0], colours[-1, -1]], [0, 0, 0, 0])
+        rows, columns = numpy.nonzero(colours)
+        middles = numpy.array([clip.xy(row, column) for row, column in zip(rows, columns)])
+        # How far each drawn pixel is from the site, in pixels. Near the equator a degree is as long both ways.
+        away = [numpy.maximum(0, abs(at - middle) / STEP - 50) for at, middle in ((middles[:, 0], 10 + 200 * STEP), (middles[:, 1], 1 - 200 * STEP))]
+        self.assertLess(numpy.hypot(*away).max(), reach + 0.01)
+        self.assertGreater(numpy.hypot(*away).max(), reach - 1.5)
+        self.assertEqual(int((away[0] + away[1] == 0).sum()), 100 * 100)
+
+    def test_the_land_between_two_plots_is_not_drawn(self):
+        plots = union_all([self.site(60, 60, 20, 20), self.site(320, 320, 20, 20)])
+        clip = self.drawn(work.of(self.layer("tree-loss", numpy.full((400, 400), 5, "uint8")), plots).clip)
+        self.assertEqual([next(clip.sample([(10 + at * STEP, 1 - at * STEP)]))[0] for at in (70, 200, 330)], [1, 0, 1])
 
     def test_a_file_that_cannot_be_read_is_no_answer_and_no_sea(self):
         layer = self.layer("tree-loss", numpy.zeros((10, 10), "uint8"))

@@ -1,16 +1,20 @@
 """A site's boundary file, as the area it holds, or why it holds none that facts may be worked out for."""
 import json
+import math
 import re
 
 import rasterio.warp
 import shapely
-from shapely.geometry import shape
+from shapely import affinity
+from shapely.geometry import Point, box, shape
 from shapely.geometry.base import BaseGeometry
 
 DEGREES, EQUAL_AREA = "EPSG:4326", "EPSG:6933"
 MOST_HECTARES = 2_000_000
 #: A site of a few plots far apart would be read as one window over all the land between them.
 MOST_DEGREES = 4
+#: How much of the land round a site is drawn with it.
+MARGIN_METRES = 1_000
 #: How far a corner of a drawn circle may be from it, as a part of its radius, and the fewest corners a circle is drawn with.
 ROUND, FEWEST_CORNERS = 0.03, 12
 
@@ -52,6 +56,17 @@ def hectares(area: BaseGeometry) -> float:
     return moved(area, DEGREES, EQUAL_AREA).area / 10_000
 
 
+def with_margin(area: BaseGeometry) -> BaseGeometry:
+    """An area and a kilometre round it, in degrees. Of a site of several plots, a kilometre round each, and not the land between."""
+    round_each = []
+    for piece in shapely.get_parts(area):
+        # A degree of longitude is shorter by this much here than one of latitude, so a circle has to be drawn on a plane where they are alike.
+        shorter = max(0.01, math.cos(math.radians(piece.centroid.y)))
+        wide = affinity.scale(piece, shorter, 1, origin=(0, 0)).buffer(MARGIN_METRES / 111_320)
+        round_each.append(affinity.scale(wide, 1 / shorter, 1, origin=(0, 0)))
+    return shapely.intersection(shapely.unary_union(round_each), box(-180, -90, 180, 90))
+
+
 def is_circle(area: BaseGeometry) -> bool:
     """Whether an outline is a drawn circle. The app before this one publishes a circle of 10 km in 32 steps round a point it
     moved, for an account that does not want its address known, and Ma Earth does the same. What is in that circle is not the
@@ -65,23 +80,36 @@ def is_circle(area: BaseGeometry) -> bool:
     return len(ring) >= FEWEST_CORNERS and max(abs(one - radius) for one in away) < ROUND * radius
 
 
+def in_degrees(piece: BaseGeometry, grid: str) -> BaseGeometry:
+    """A piece written in a UTM zone, in degrees. One so far outside its zone that it is nowhere on the Earth is no area."""
+    try:
+        return moved(piece, grid, DEGREES)
+    # What GDAL raises here is of a private kind, which no other kind of rasterio's holds.
+    except Exception:
+        # The middle of the zone is always somewhere. Where it is not either, the fault is this machine's and no boundary's.
+        moved(Point(500_000, 5_000_000), grid, DEGREES)
+        raise Unusable("not in its zone") from None
+
+
 def area_in(text: str) -> BaseGeometry:
-    """The area a boundary file holds, in degrees, its overlapping parts made one."""
+    """The area a boundary file holds, in degrees, its overlapping parts made one. Anyone can write such a file, so whatever is
+    in it, it is an area or it is `Unusable`."""
     try:
         value = json.loads(text)
         grid = grid_of(value)
         parts = [one for one in geometries(value) if one.get("type") in ("Polygon", "MultiPolygon") and one.get("coordinates")]
         whole = [shapely.make_valid(shape({"type": one["type"], "coordinates": flat(one["coordinates"])})) for one in parts]
-    except (ValueError, TypeError, KeyError, IndexError, AttributeError, shapely.errors.ShapelyError):
+        # Making a ring valid can leave lines and points beside the area.
+        pieces = [piece for one in whole for part in shapely.get_parts(one) for piece in shapely.get_parts(part)]
+        pieces = [piece for piece in pieces if piece.geom_type == "Polygon"]
+        if not pieces:
+            raise Unusable("no area")
+        if grid != DEGREES:
+            pieces = [in_degrees(piece, grid) for piece in pieces]
+        drawn = shapely.unary_union(pieces)
+    # Lists nested thousands deep are a RecursionError, and a number of hundreds of digits is an OverflowError.
+    except (ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError, OverflowError, shapely.errors.ShapelyError):
         raise Unusable("not an area that can be read") from None
-    # Making a ring valid can leave lines and points beside the area.
-    pieces = [piece for one in whole for part in shapely.get_parts(one) for piece in shapely.get_parts(part)]
-    pieces = [piece for piece in pieces if piece.geom_type == "Polygon"]
-    if not pieces:
-        raise Unusable("no area")
-    if grid != DEGREES:
-        pieces = [moved(piece, grid, DEGREES) for piece in pieces]
-    drawn = shapely.unary_union(pieces)
     west, south, east, north = drawn.bounds
     if not (-180 <= west <= east <= 180 and -90 <= south <= north <= 90):
         raise Unusable("not in degrees")

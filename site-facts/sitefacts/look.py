@@ -1,4 +1,5 @@
 """What there is to work on: every site with a boundary from the public index, and which of them the app shows."""
+import base64
 import concurrent.futures
 import dataclasses
 import fnmatch
@@ -19,6 +20,14 @@ SERVERS = ("certified.one", "climateai.org", "gainforest.id", "bsky.social", "*.
 #: certified.one refuses more than a few at once.
 TOGETHER = 4
 PAUSE = 10
+#: The app reads no longer boundary file (src/data/map/files.ts).
+MOST_BYTES = 2_000_000
+#: How the address of a plain file begins, in bytes: after it comes the SHA-256 of what is in it.
+PLAIN = b"\x01\x55\x12\x20"
+
+
+class Elsewhere(web.Gone):
+    """An account on a server the app does not read, so it shows none of its sites."""
 
 
 @dataclasses.dataclass(frozen=True)
@@ -70,7 +79,7 @@ def site_of(record: dict) -> Site | None:
         return None
     text = location.get("string")
     if isinstance(text, str):
-        return Site(account, key, f"text:{hashlib.sha256(text.encode()).hexdigest()}", text)
+        return Site(account, key, f"text:{hashlib.sha256(text.encode("utf-8", "replace")).hexdigest()}", text)
     ref = location["blob"].get("ref") if isinstance(location.get("blob"), dict) else None
     link = ref.get("$link") if isinstance(ref, dict) else ref
     return Site(account, key, link) if isinstance(link, str) else None
@@ -84,8 +93,18 @@ def server_of(account: str) -> str:
     server = next((str(one.get("serviceEndpoint")) for one in services if one.get("id") == "#atproto_pds"), "")
     at = urllib.parse.urlsplit(server)
     if at.scheme != "https" or not any(fnmatch.fnmatchcase(at.netloc, one) for one in SERVERS):
-        raise web.Gone("on no server of ours")
+        raise Elsewhere("on no server of ours")
     return f"https://{at.netloc}"
+
+
+def is_of(address: str, body: bytes) -> bool:
+    """Whether a file is the one its address names. So an error page or half a file is never taken for a boundary, whatever
+    its server says. Where the address is of another kind than a plain file's, which none here is, it cannot be told."""
+    try:
+        said = base64.b32decode(address[1:].upper() + "=" * (-(len(address) - 1) % 8))
+    except ValueError:
+        return True
+    return not (address.startswith("b") and said.startswith(PLAIN)) or said[len(PLAIN):] == hashlib.sha256(body).digest()
 
 
 def boundary_of(site: Site) -> str:
@@ -94,10 +113,13 @@ def boundary_of(site: Site) -> str:
         return site.text
     asked = urllib.parse.urlencode({"did": site.account, "cid": site.boundary})
     try:
-        return web.ask(f"{server_of(site.account)}/xrpc/com.atproto.sync.getBlob?{asked}", tries=6, wait=8).decode("utf-8", "replace")
+        body = web.ask(f"{server_of(site.account)}/xrpc/com.atproto.sync.getBlob?{asked}", tries=6, wait=8, most=MOST_BYTES)
     except web.Failed as error:
         # An account server says 400 of a file it has not.
         raise (web.Gone if str(error) == "HTTP 400" else web.Failed)(str(error)) from None
+    if not is_of(site.boundary, body):
+        raise web.Failed("not the file its address names")
+    return body.decode("utf-8", "replace")
 
 
 def shown_of(account: str) -> set[str] | None:

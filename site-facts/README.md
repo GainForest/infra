@@ -15,14 +15,18 @@ It has not run on a machine of ours yet.
    has, the run stops: a site missing from the list would be taken for deleted.
 2. Fetches the boundary files it has not seen before, four at a time, and drops what
    has no area to speak of: points, circles, shapes over 2 million hectares, and
-   shapes spread over more than 4 degrees. It keeps the reason in `state/boundaries.json`.
+   shapes spread over more than 4 degrees. It keeps the reason in `state/boundaries.json`,
+   which it makes anew when it cannot be read. A boundary is measured in a process of its own,
+   for 20 seconds at most, and only if it is the file the site's record names.
 3. Asks the app which sites it shows, so hidden accounts, test accounts and blocked
    ones are left out by the app's own rules.
 4. For each site that is new or whose boundary changed, it reads each map's window,
    the outline and a kilometre round it, by the byte ranges it needs. No world map is copied.
+   A layer is drawn on the site and a kilometre round each of its plots, and nowhere else.
    It puts the drawn layers in the store, then publishes the row, then deletes the old layers.
 5. Takes down what is up of a site that was deleted, or that the app no longer shows:
-   the row first, then its files. If more than half of all sites, and more than ten,
+   the row first, then its files. Files to delete are first written down in
+   `state/to-delete.json`, and tried again at every run until the store has deleted them. If more than half of all sites, and more than ten,
    are gone at once, it takes that for a fault: all stay up, and the log says `not_taken_down`.
 6. Deletes files in the store that no row names and that are more than a day old.
 
@@ -95,7 +99,7 @@ To take one community down, in gainforest-app: `scripts/site-facts.ts leave-out 
 Its facts are gone from the tables at once. This job deletes its files within about a
 day and makes no more until `let-in`.
 
-If most sites did go at once, and rightly: `python -m sitefacts.run --anyway`.
+If most sites did go at once, and rightly: `.venv/bin/python -m sitefacts.run --anyway`.
 
 ## How long, and how much
 
@@ -104,15 +108,15 @@ core: 141 sites of 52 accounts, from a fifth of a hectare to 1.4 million.
 
 | | |
 | --- | --- |
-| The first run | 55 minutes, all 141 whole |
-| Looking at every boundary for the first time, before that | about 7 minutes |
+| The first run | 56 minutes, all 141 whole |
 | A run with nothing new | 12 seconds |
-| Most memory | 2.5 GB, for the largest site |
-| The drawn layers together | 66 MB |
+| Most memory | 2.0 GB, for the largest site |
+| The drawn layers together | 22 MB |
 
 ## If it stops
 
-There is nothing to do by hand. Each site is published as soon as it is worked out,
+There is nothing to do by hand. One boundary, map or file that breaks costs that site
+alone: the log says why, the other sites go on, and the next run tries it again. Each site is published as soon as it is worked out,
 and the next run goes on with what is missing. A map that could not be read leaves
 the row marked as not whole, and the next run tries that site again. A second run
 ends at once while the first is going. The rules are modelled in gainforest-app,
@@ -122,5 +126,9 @@ ends at once while the first is going. The rules are modelled in gainforest-app,
 
 One JSON object a line in `logs/site-facts.log`: `listed`, `published`, `unread` (a map
 that could not be read), `kept` (what is up is better than what was read), `waits`,
-`left_out`, `taken_down`, `not_taken_down`, `swept`, `failed`, `already_running`, `done`.
+`left_out`, `taken_down`, `not_taken_down`, `swept`, `failed`, `already_running`, `done`,
+`not_looked_at` (a boundary that could not be fetched or measured; of test accounts on servers the
+app does not read, only their number is in `listed`), `still_up` (a row that could
+not be taken down), `clips_left` (files the store did not delete yet), `not_swept` (the store
+could not be listed) and `begun_anew` (notes in `state/` that could not be read).
 It names accounts and sites by their keys. The exit code is 1 when something is left for the next run.

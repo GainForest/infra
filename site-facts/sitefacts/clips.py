@@ -1,11 +1,15 @@
 """Where the drawn layers are kept: a store the tiler reads over the web (an R2 bucket), or a folder, to try this out."""
+import contextlib
 import datetime
 import hashlib
 import os
 import pathlib
+from collections.abc import Iterator
+
+from . import web
 
 #: Changed whenever what is worked out changes meaning. Everything is then worked out again.
-PIPELINE = "1"
+PIPELINE = "2"
 #: How long a map server or a browser may keep a clip: one taken down is gone from them after this too.
 KEPT = "public, max-age=3600"
 
@@ -26,13 +30,25 @@ class Folder:
         (self.path / key).write_bytes(clip)
         return f"{self.public}/{key}"
 
-    def delete(self, keys: list[str]) -> None:
-        for key in keys:
-            (self.path / key).unlink(missing_ok=True)
+    def delete(self, key: str) -> None:
+        (self.path / key).unlink(missing_ok=True)
 
     def held(self) -> dict[str, datetime.datetime]:
         """Every clip there is, and when it was put there."""
         return {str(one.relative_to(self.path)): datetime.datetime.fromtimestamp(one.stat().st_mtime, datetime.timezone.utc) for one in self.path.glob("*/*.tif")}
+
+
+@contextlib.contextmanager
+def asking() -> Iterator[None]:
+    """What goes wrong with the store, as one kind of error, which the run tells of and goes on from."""
+    from botocore.exceptions import BotoCoreError, ClientError
+
+    try:
+        yield
+    except ClientError as error:
+        raise web.Failed(f"the store: {error.response.get('Error', {}).get('Code', 'refused')}") from None
+    except BotoCoreError as error:
+        raise web.Failed(f"the store: {type(error).__name__}") from None
 
 
 class Bucket:
@@ -46,17 +62,18 @@ class Bucket:
         self.store = boto3.client("s3", endpoint_url=os.environ["SITE_CLIPS_ENDPOINT"], region_name="auto", **keys)
 
     def put(self, key: str, clip: bytes) -> str:
-        self.store.put_object(Bucket=self.name, Key=key, Body=clip, ContentType="image/tiff", CacheControl=KEPT)
+        with asking():
+            self.store.put_object(Bucket=self.name, Key=key, Body=clip, ContentType="image/tiff", CacheControl=KEPT)
         return f"{self.public}/{key}"
 
-    def delete(self, keys: list[str]) -> None:
-        # One by one: R2 asks for a checksum on a list of keys that not every version of the library sends.
-        for key in keys:
+    def delete(self, key: str) -> None:
+        with asking():
             self.store.delete_object(Bucket=self.name, Key=key)
 
     def held(self) -> dict[str, datetime.datetime]:
-        pages = self.store.get_paginator("list_objects_v2").paginate(Bucket=self.name)
-        return {one["Key"]: one["LastModified"] for page in pages for one in page.get("Contents", [])}
+        with asking():
+            pages = self.store.get_paginator("list_objects_v2").paginate(Bucket=self.name)
+            return {one["Key"]: one["LastModified"] for page in pages for one in page.get("Contents", [])}
 
 
 def store() -> Folder | Bucket:

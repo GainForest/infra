@@ -1,4 +1,4 @@
-"""A site's window of one layer: its outline and a kilometre round it, read out of files on the web by the ranges it needs."""
+"""A site's window of one layer: the box round its outline and a kilometre more, read out of files on the web by the ranges it needs."""
 import dataclasses
 import math
 
@@ -11,10 +11,9 @@ from rasterio.features import geometry_mask
 from shapely.geometry.base import BaseGeometry
 
 from . import web
-from .catalogue import Box, Layer
-from .outline import DEGREES, moved
+from .catalogue import Layer
+from .outline import DEGREES, moved, with_margin
 
-MARGIN_METRES = 1_000
 #: A larger window is read coarser: a share is the same, and a map of it cannot show more.
 MOST_PIXELS = 60_000_000
 #: For the files that name no value for "not known": no year of loss, and no height on the Earth.
@@ -36,13 +35,8 @@ class Window:
     #: The pixels whose middle is in the outline, and those it touches.
     inside: numpy.ndarray
     touched: numpy.ndarray
-
-
-def with_margin(area: BaseGeometry) -> Box:
-    west, south, east, north = area.bounds
-    up = MARGIN_METRES / 111_320
-    along = up / max(0.01, math.cos(math.radians(max(abs(south), abs(north)))))
-    return max(-180, west - along), max(-90, south - up), min(180, east + along), min(90, north + up)
+    #: The pixels whose middle is in the outline or within a kilometre of it: what is drawn.
+    near: numpy.ndarray
 
 
 def is_there(url: str) -> bool:
@@ -57,7 +51,8 @@ def is_there(url: str) -> bool:
 
 def read(layer: Layer, area: BaseGeometry) -> Window | None:
     """The window, or None where no file of the layer covers the site. Fails when a file could not be read."""
-    box = with_margin(area)
+    near = with_margin(area)
+    box = near.bounds
     files = [url for url in layer.files(box) if is_there(url)]
     if not files:
         return None
@@ -65,7 +60,7 @@ def read(layer: Layer, area: BaseGeometry) -> Window | None:
     try:
         with rasterio.Env(**SETTINGS):
             opened = [rasterio.open(f"/vsicurl/{url}") for url in files]
-            return cut(layer, area, box, opened)
+            return cut(layer, area, near, opened)
     except (rasterio.errors.RasterioError, OSError) as error:
         raise web.Failed(f"{layer.name}: {type(error).__name__}") from None
     finally:
@@ -73,10 +68,10 @@ def read(layer: Layer, area: BaseGeometry) -> Window | None:
             file.close()
 
 
-def cut(layer: Layer, area: BaseGeometry, box: Box, files: list[rasterio.DatasetReader]) -> Window | None:
+def cut(layer: Layer, area: BaseGeometry, near: BaseGeometry, files: list[rasterio.DatasetReader]) -> Window | None:
     first = files[0]
     wide, high = first.res
-    west, south, east, north = rasterio.warp.transform_bounds(DEGREES, first.crs, *box, densify_pts=21)
+    west, south, east, north = rasterio.warp.transform_bounds(DEGREES, first.crs, *near.bounds, densify_pts=21)
     # On the file's own grid, so a pixel is one of the file's and none is made up between two.
     left, top = first.bounds.left, first.bounds.top
     west, east = left + math.floor((west - left) / wide) * wide, left + math.ceil((east - left) / wide) * wide
@@ -92,6 +87,7 @@ def cut(layer: Layer, area: BaseGeometry, box: Box, files: list[rasterio.Dataset
         known &= numpy.isfinite(values)
     if layer.unknown is not None:
         known &= values != layer.unknown
-    outline = [moved(area, DEGREES, first.crs)]
+    outline, wide_outline = [moved(area, DEGREES, first.crs)], [moved(near, DEGREES, first.crs)]
     mask = {"out_shape": values.shape, "transform": transform, "invert": True}
-    return Window(values if layer.scale == 1 else values / layer.scale, known, transform, first.crs, geometry_mask(outline, **mask), geometry_mask(outline, all_touched=True, **mask))
+    inside, touched, drawn = geometry_mask(outline, **mask), geometry_mask(outline, all_touched=True, **mask), geometry_mask(wide_outline, **mask)
+    return Window(values if layer.scale == 1 else values / layer.scale, known, transform, first.crs, inside, touched, drawn)
