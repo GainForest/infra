@@ -94,6 +94,13 @@ class Worked(unittest.TestCase):
             self.assertEqual(found["value"], value)
             self.assertAlmostEqual(sum(found["years"]["shares"]), counted, places=6)
 
+    def test_the_height_of_the_land_has_its_layers_colours_also_where_nothing_is_drawn(self):
+        land = self.layer("elevation", numpy.repeat(numpy.arange(1100, 1180, 0.2, "float32"), 400).reshape(400, 400))
+        drawn, small = (work.of(land, self.site(100, 100, size, size)) for size in (50, 3))
+        self.assertEqual(drawn.fact["legend"], drawn.legend)
+        self.assertEqual((small.fact["around"], small.clip), (True, None))
+        self.assertEqual(small.fact["legend"][0]["colour"], "#2c7a4b")
+
     def test_a_little_is_never_told_as_none_nor_nearly_all_as_all(self):
         self.assertEqual([catalogue.share(part) for part in (0, 1e-7, 0.0004, 0.0006, 0.9994, 0.9999999, 1)], [0, 0.1, 0.1, 0.1, 99.9, 99.9, 100])
 

@@ -181,6 +181,7 @@ LAYERS = (
         # The hundredth at either end is left out: one tower or one wrong pixel is no hill.
         lambda values: dict(zip(("low", "high"), (round(float(edge)) for edge in numpy.percentile(values, (1, 99))))),
         classes=steps,
+        scaled=True,
     ),
     Layer(
         "rain",

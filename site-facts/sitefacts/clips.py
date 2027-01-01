@@ -9,7 +9,7 @@ from collections.abc import Iterator
 from . import web
 
 #: Changed whenever what is worked out changes meaning. Everything is then worked out again.
-PIPELINE = "3"
+PIPELINE = "4"
 #: How long a map server or a browser may keep a clip: one taken down is gone from them after this too.
 KEPT = "public, max-age=3600"
 
