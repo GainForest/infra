@@ -88,6 +88,12 @@ class Worked(unittest.TestCase):
             self.assertAlmostEqual(sum(found["years"]["shares"]), float((values > 0).mean() * 100), delta=1e-5)
             self.assertLessEqual(abs(sum(found["years"]["shares"]) - found["value"]), 0.1)
 
+    def test_the_years_keep_what_was_counted_where_the_value_is_rounded_for_a_reader(self):
+        for lost, value, counted in ((1, 0.1, 0.01), (9_999, 99.9, 99.99)):
+            found = BY_NAME["tree-loss"].fact(numpy.repeat(numpy.array([7, 0], "uint8"), (lost, 10_000 - lost)))
+            self.assertEqual(found["value"], value)
+            self.assertAlmostEqual(sum(found["years"]["shares"]), counted, places=6)
+
     def test_a_little_is_never_told_as_none_nor_nearly_all_as_all(self):
         self.assertEqual([catalogue.share(part) for part in (0, 1e-7, 0.0004, 0.0006, 0.9994, 0.9999999, 1)], [0, 0.1, 0.1, 0.1, 99.9, 99.9, 100])
 

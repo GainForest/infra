@@ -41,7 +41,8 @@ not its land.
   touches, the row says `around`, and nothing is drawn. The app says "for the area around".
 - Where a map knows less than half of a site, nothing is said.
 - "Lost since 2000" is a share of the site's area, not of its forest. It carries the share lost in each year,
-  which add up to it: a pixel is lost once.
+  each pixel in one year alone. The years add up to the share as it was counted, and the value is that share
+  rounded for a reader: with one pixel lost of 10,000 the years add up to 0.01 and the value is 0.1.
 - A share that is not quite none, or not quite all, is told as 0.1 or 99.9 and never as 0 or 100.
 - A fact the app draws in its layer's colours carries them, also where the site is too small for the layer.
 - A site too large to read at full detail (over 60 million pixels) is read coarser.

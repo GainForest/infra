@@ -116,7 +116,7 @@ LOSS_FROM, LOSS_YEARS = 2000, 25
 
 def tree_loss(values: numpy.ndarray) -> dict:
     """What part of the whole site lost its trees, not of its forest: 0 is a pixel that lost none. And what part in each year,
-    each pixel counting once, so the years add up to it."""
+    each pixel counting once: the years add up to the share as counted, which the value rounds for a reader (`share`)."""
     lost = numpy.bincount(values.astype("uint8"), minlength=LOSS_YEARS + 1)[1:]
     if len(lost) != LOSS_YEARS:
         raise ValueError("a year this map does not have")
