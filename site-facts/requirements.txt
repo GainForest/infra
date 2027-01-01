@@ -1,0 +1,4 @@
+rasterio==1.5.2
+numpy==2.6.0
+shapely==2.2.0
+boto3==1.45.11
