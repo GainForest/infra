@@ -63,6 +63,8 @@ def make(layer: Layer, window: Window | None) -> Made:
     values = window.values[told]
     found = layer.fact(values)
     fact = None if found is None else {"name": layer.name, **found, "around": not enough}
+    if fact is not None and layer.scaled and layer.classes is not None:
+        fact["legend"] = legend_of(layer.classes(values), layer.top)
     if fact is None or not enough or layer.classes is None:
         return Made(fact)
     classes = layer.classes(values)

@@ -10,7 +10,7 @@ import rasterio
 from shapely import union_all
 from shapely.geometry import box
 
-from sitefacts import outline, web, window, work
+from sitefacts import catalogue, outline, web, window, work
 from sitefacts.catalogue import LAYERS, canopy, copernicus, hansen, worldcover
 
 BY_NAME = {layer.name: layer for layer in LAYERS}
@@ -65,17 +65,44 @@ class Worked(unittest.TestCase):
         values[100:200, 100:200] = 0
         values[100:150, 100:150] = 3
         made = work.of(self.layer("tree-loss", values), self.site(100, 100, 100, 100))
-        self.assertEqual(made.fact, {"name": "tree-loss", "value": 25.0, "around": False})
+        self.assertEqual({key: made.fact[key] for key in ("name", "value", "around")}, {"name": "tree-loss", "value": 25.0, "around": False})
+        self.assertEqual(made.fact["years"], {"first": 2001, "shares": [0, 0, 25.0, *[0] * 22]})
 
     def test_nought_is_a_pixel_that_lost_nothing(self):
         made = work.of(self.layer("tree-loss", numpy.zeros((400, 400), "uint8")), self.site(100, 100, 50, 50))
-        self.assertEqual(made.fact, {"name": "tree-loss", "value": 0.0, "around": False})
+        self.assertEqual((made.fact["value"], made.fact["around"], made.fact["years"]), (0.0, False, {"first": 2001, "shares": [0] * 25}))
         self.assertIsNone(made.clip)
+
+    def test_the_years_add_up_to_what_was_lost_in_all(self):
+        # Nemus, as it was counted by hand: pixels lost in six of the years, of 537,986.
+        by_hand = {7: 3_010, 12: 3_436, 20: 4_975, 21: 6_417, 22: 3_578, 25: 2_526}
+        values = numpy.zeros(537_986, "uint8")
+        values[:sum(by_hand.values())] = numpy.repeat(list(by_hand), list(by_hand.values()))
+        found = BY_NAME["tree-loss"].fact(values)
+        self.assertEqual({2000 + year: round(found["years"]["shares"][year - 1], 2) for year in by_hand}, {2007: 0.56, 2012: 0.64, 2020: 0.92, 2021: 1.19, 2022: 0.67, 2025: 0.47})
+        chance = numpy.random.default_rng(1)
+        for _ in range(200):
+            values = (chance.integers(1, 26, 40_000) * (chance.random(40_000) < chance.random() ** 4)).astype("uint8")
+            found = BY_NAME["tree-loss"].fact(values)
+            self.assertEqual(len(found["years"]["shares"]), 25)
+            self.assertAlmostEqual(sum(found["years"]["shares"]), float((values > 0).mean() * 100), delta=1e-5)
+            self.assertLessEqual(abs(sum(found["years"]["shares"]) - found["value"]), 0.1)
+
+    def test_a_little_is_never_told_as_none_nor_nearly_all_as_all(self):
+        self.assertEqual([catalogue.share(part) for part in (0, 1e-7, 0.0004, 0.0006, 0.9994, 0.9999999, 1)], [0, 0.1, 0.1, 0.1, 99.9, 99.9, 100])
+
+    def test_a_year_the_map_did_not_have_before_is_no_silent_part_of_another(self):
+        with self.assertRaises(ValueError):
+            BY_NAME["tree-loss"].fact(numpy.array([0, 26], "uint8"))
 
     def test_a_site_too_small_for_a_map_has_one_value_for_around_it_and_no_layer(self):
         values = numpy.full((400, 400), 90, "uint8")
         layer = self.layer("intactness", values.astype("float32") / 100)
-        self.assertEqual(work.of(layer, self.site(100, 100, 9, 11)).fact, {"name": "intactness", "value": 90, "around": True})
+        self.assertEqual(work.of(layer, self.site(100, 100, 9, 11)).fact["value"], 90)
+        fact = work.of(layer, self.site(100, 100, 9, 11)).fact
+        self.assertTrue(fact["around"])
+        # Its colours come with the fact, since there is no layer to have them from.
+        self.assertEqual([(one["low"], one["high"]) for one in fact["legend"]], [(0, 50), (50, 60), (60, 70), (70, 80), (80, 90), (90, 100)])
         self.assertIsNone(work.of(layer, self.site(100, 100, 9, 11)).clip)
         whole = work.of(layer, self.site(100, 100, 10, 10))
         self.assertEqual((whole.fact["around"], whole.clip is not None), (False, True))

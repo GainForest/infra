@@ -40,7 +40,10 @@ not its land.
 - With fewer than 100 of a map's pixels inside, the value is of every pixel the site
   touches, the row says `around`, and nothing is drawn. The app says "for the area around".
 - Where a map knows less than half of a site, nothing is said.
-- "Lost since 2000" is a share of the site's area, not of its forest.
+- "Lost since 2000" is a share of the site's area, not of its forest. It carries the share lost in each year,
+  which add up to it: a pixel is lost once.
+- A share that is not quite none, or not quite all, is told as 0.1 or 99.9 and never as 0 or 100.
+- A fact the app draws in its layer's colours carries them, also where the site is too small for the layer.
 - A site too large to read at full detail (over 60 million pixels) is read coarser.
 
 ## Maps
@@ -103,12 +106,12 @@ If most sites did go at once, and rightly: `.venv/bin/python -m sitefacts.run --
 
 ## How long, and how much
 
-Measured on 31 December 2026 with a test table and a folder for the store, on one
+Measured on 31 December 2026 and 1 January 2027 with a test table and a folder for the store, on one
 core: 141 sites of 52 accounts, from a fifth of a hectare to 1.4 million.
 
 | | |
 | --- | --- |
-| The first run | 56 minutes, all 141 whole |
+| The first run | 38 to 56 minutes, all 141 whole |
 | A run with nothing new | 12 seconds |
 | Most memory | 2.2 GB, for the largest site |
 | The drawn layers together | 22 MB |

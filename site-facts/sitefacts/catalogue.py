@@ -50,6 +50,8 @@ class Layer:
     classes: Callable[[numpy.ndarray], list[Class]] | None = None
     #: The last value a class may hold, for the words of the last one; None where it has no end.
     top: float | None = None
+    #: Whether the app draws the fact in the layer's own colours, and so is told them with it, also of a site too small for a layer.
+    scaled: bool = False
 
 
 def corners(box: Box, step: int) -> list[tuple[int, int]]:
@@ -102,6 +104,25 @@ TREES = (10, 95)
 TREE_METRES = 5
 
 
+def share(part: float) -> float:
+    """A part of the site in hundredths, to a tenth. What is there is never told as none, nor what is nearly all as all."""
+    told = round(part * 100, 1)
+    return 0.1 if told == 0 and part > 0 else 99.9 if told == 100 and part < 1 else told
+
+
+#: The year the map of loss counts from, and the last it holds. A new edition has one more.
+LOSS_FROM, LOSS_YEARS = 2000, 25
+
+
+def tree_loss(values: numpy.ndarray) -> dict:
+    """What part of the whole site lost its trees, not of its forest: 0 is a pixel that lost none. And what part in each year,
+    each pixel counting once, so the years add up to it."""
+    lost = numpy.bincount(values.astype("uint8"), minlength=LOSS_YEARS + 1)[1:]
+    if len(lost) != LOSS_YEARS:
+        raise ValueError("a year this map does not have")
+    return {"value": share(float(lost.sum() / len(values))), "years": {"first": LOSS_FROM + 1, "shares": [round(float(one / len(values) * 100), 7) for one in lost]}}
+
+
 def tree_height(values: numpy.ndarray) -> dict | None:
     trees = values[values >= TREE_METRES]
     # Where less than a tenth of the land has trees, a height would be that of a few.
@@ -126,17 +147,17 @@ LAYERS = (
         Source("ESA WorldCover", "v200", "2021", *BY, "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium", "https://worldcover2021.esa.int/download"),
         worldcover,
         # Not drawn: the map has this one for the whole Earth already.
-        lambda values: {"value": round(float(numpy.isin(values, TREES).mean()) * 100, 1)},
+        lambda values: {"value": share(float(numpy.isin(values, TREES).mean()))},
         unknown=0,
     ),
     Layer(
         "tree-loss",
         Source("Global Forest Change", "v1.13", "2001-2025", *BY, "Source: Hansen/UMD/Google/USGS/NASA", "https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/download.html"),
         hansen,
-        # Of the whole site, not of its forest: 0 is a pixel that lost none.
-        lambda values: {"value": round(float((values > 0).mean()) * 100, 1)},
+        tree_loss,
         classes=always((1, "#ffe08a"), (6, "#fdb04e"), (11, "#f5793b"), (16, "#d63a2f"), (21, "#8f1238")),
-        top=25,
+        top=LOSS_YEARS,
+        scaled=True,
     ),
     Layer(
         "tree-height",
@@ -177,6 +198,7 @@ LAYERS = (
         scale=0.01,
         classes=always((0, "#a5432d"), (50, "#dd8f4e"), (60, "#efc96f"), (70, "#d5e08f"), (80, "#86bd6b"), (90, "#2d8350")),
         top=100,
+        scaled=True,
     ),
     Layer(
         "human-pressure",
@@ -186,5 +208,6 @@ LAYERS = (
         scale=1000,
         classes=always((0, "#fff3c4"), (1, "#f7d486"), (4, "#eba55c"), (10, "#cc6547"), (20, "#8c2f45")),
         top=50,
+        scaled=True,
     ),
 )
