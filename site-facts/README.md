@@ -110,7 +110,7 @@ core: 141 sites of 52 accounts, from a fifth of a hectare to 1.4 million.
 | --- | --- |
 | The first run | 56 minutes, all 141 whole |
 | A run with nothing new | 12 seconds |
-| Most memory | 2.0 GB, for the largest site |
+| Most memory | 2.2 GB, for the largest site |
 | The drawn layers together | 22 MB |
 
 ## If it stops
